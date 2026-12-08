@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>リトラスト 経理デモ（試作）</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{
+  color-scheme: light;
+  --plane:#f7f7f5; --surface:#ffffff; --ink:#191919; --ink2:#666666;
+  --hair:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,.10); --border2:rgba(11,11,11,.22);
+  --accent:#1b64be; --accent-ink:#ffffff; --wash:#eef5fe; --hover:rgba(11,11,11,.045);
+  --s1:#257de0; --s2:#f47230;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --chip:#f0f0ee; --shadow:0 6px 24px rgba(0,0,0,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+    --hair:#303030; --axis:#474747; --border:rgba(255,255,255,.10); --border2:rgba(255,255,255,.24);
+    --accent:#338ced; --accent-ink:#0b0b0b; --wash:rgba(51,140,237,.14); --hover:rgba(255,255,255,.06);
+    --s1:#338ced; --s2:#e76624;
+    --chip:#262626; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--plane);color:var(--ink);
+  font:15px/1.65 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Segoe UI",sans-serif}
+h1,h2,h3,p,dl,dd{margin:0}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+/* ---------- header */
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.top-in{max-width:1120px;margin:0 auto;padding:12px 16px 0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.brand{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-right:auto}
+.brand h1{font-size:18px;font-weight:700;letter-spacing:.01em}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid var(--border2);color:var(--ink2);white-space:nowrap}
+.pill.solid{background:var(--chip);color:var(--ink);border-color:transparent}
+.asof{font-size:13px;color:var(--ink2)}
+.viewer{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.viewer .seg button{padding:4px 12px;font-size:13px}
+.tabs{max-width:1120px;margin:0 auto;padding:8px 8px 0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{appearance:none;border:0;background:none;padding:8px 11px 10px;font-size:14px;font-weight:600;color:var(--ink2);
+  border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{font-size:12px;font-weight:700;min-width:20px;padding:0 6px;border-radius:999px;background:var(--chip);color:var(--ink);text-align:center}
+.tab[aria-selected="true"] .n{background:var(--accent);color:var(--accent-ink)}
+
+/* ---------- layout */
+main{max-width:1120px;margin:0 auto;padding:20px 16px 56px}
+.stack{display:grid;gap:16px}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px 20px;min-width:0}
+.card h2{font-size:16px;font-weight:700;margin-bottom:4px}
+.lead{color:var(--ink2);font-size:14px;margin-bottom:12px}
+.page-h{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px;justify-content:space-between}
+.page-h h2{font-size:20px;font-weight:700}
+.page-h p{color:var(--ink2);font-size:14px;max-width:760px}
+.sub-h{font-size:13px;font-weight:700;color:var(--ink2);margin:14px 0 6px}
+.note-s{font-size:12px;color:var(--ink2)}
+.foot{max-width:1120px;margin:0 auto;padding:0 16px 40px;color:var(--ink2);font-size:13px}
+.empty{color:var(--ink2);font-size:14px;padding:6px 0}
+
+/* ---------- buttons, chips */
+.btn{appearance:none;font-weight:600;font-size:14px;padding:8px 14px;border-radius:6px;border:1px solid var(--border2);
+  background:var(--surface);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.link{border:0;padding:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.btn[disabled]{opacity:.4;cursor:not-allowed;filter:none}
+:is(.btn,.tab,.seg button,.fchip,svg,.bar-g):focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 5px;border-radius:999px;background:var(--chip);
+  font-size:12px;font-weight:600;white-space:nowrap}
+.chip i{width:15px;height:15px;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;color:#fff;line-height:1}
+.chip.ok i{background:var(--good)} .chip.wait i{background:var(--s1)} .chip.alert i{background:var(--crit)}
+.chip.hold i{background:var(--warn);color:#0b0b0b} .chip.ask i{background:var(--ink2);color:var(--surface)}
+.chip.back i{background:var(--serious);color:#0b0b0b}
+.rid{font-size:12px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:4px;border:1px solid var(--border2);color:var(--ink2);white-space:nowrap;line-height:1.7}
+.seg{display:inline-flex;border:1px solid var(--border2);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{appearance:none;border:0;background:none;padding:6px 14px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer}
+.seg button+button{border-left:1px solid var(--border2)}
+.seg button[aria-pressed="true"]{background:var(--wash);color:var(--ink)}
+
+/* ---------- KPI */
+.kpis{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi .label{font-size:13px;font-weight:600;color:var(--ink2);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi .value{font-size:30px;font-weight:700;line-height:1.25;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .value small{font-size:15px;font-weight:600;margin-left:2px}
+.kpi .sub{font-size:13px;color:var(--ink2);margin-top:4px}
+
+/* ---------- chat & report */
+.chat-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--ink2);margin-bottom:10px}
+.chat-h b{color:var(--ink);font-size:14px}
+.msg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:6px 0}
+.ava{width:34px;height:34px;border-radius:6px;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:14px}
+.ava.h{background:var(--chip);color:var(--ink);border:1px solid var(--border)}
+.who{font-weight:700;font-size:14px}.who span{font-weight:400;color:var(--ink2);font-size:12px;margin-left:6px}
+.msg p{margin:2px 0 0;white-space:pre-wrap;word-break:break-word}
+.rep h3{font-size:13px;font-weight:700;margin:8px 0 4px}
+.rep ul{margin:0;padding-left:1.2em}
+.rep li{margin:2px 0}
+.rep .views{background:var(--wash);border-radius:6px;padding:8px 14px 10px;margin-top:12px}
+.opts{display:grid;gap:8px;margin-top:10px;justify-items:start}
+.opt{display:grid;gap:1px;text-align:left;justify-items:start}
+.opt .btn{white-space:normal;text-align:left}
+.opt small{color:var(--ink2);font-size:12px;padding-left:2px}
+.reco{font-size:13px;margin-top:8px;padding:8px 10px;background:var(--wash);border-radius:6px}
+.thread{border-top:1px solid var(--hair);padding:14px 0 6px}
+.thread:first-of-type{border-top:0;padding-top:4px}
+.thread-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
+
+/* ---------- lists & tables */
+.todo{list-style:none;margin:0;padding:0;display:grid}
+.todo li{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 0;border-top:1px solid var(--hair)}
+.todo li:first-child{border-top:0}
+.todo .done{color:var(--ink2);text-decoration:line-through}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:10px 0 12px}
+.step{border:1px solid var(--hair);border-radius:6px;padding:10px 12px}
+.step b{display:block;font-size:14px}.step span{display:block;font-size:13px;color:var(--ink2)}
+.step .k{font-size:12px;font-weight:700;color:var(--ink2)}
+.scroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+table.mini{width:auto;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}
+th{font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;border-bottom-color:var(--axis)}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right}
+td.nw{white-space:nowrap}
+tr.total td{font-weight:700;border-top:1px solid var(--axis)}
+tr.group td{font-size:12px;font-weight:700;color:var(--ink2);background:var(--plane);padding:5px 10px}
+tr.detail > td{background:var(--plane);padding:12px 14px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;font-size:14px}
+.kv dt{color:var(--ink2);font-size:13px;white-space:nowrap}
+.grp{border-top:1px solid var(--hair);padding:12px 0}
+.grp:first-of-type{border-top:0}
+.grp-h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center}
+.grp-t{font-weight:700}.grp-m{font-size:13px;color:var(--ink2)}
+.grp-a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.grp-a small{display:block;font-weight:400;font-size:12px;color:var(--ink2)}
+.grp-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp-d{margin-top:10px}
+.exc{border:1px solid var(--border);border-left:4px solid var(--crit);border-radius:6px;padding:12px 14px;margin-top:10px}
+.exc.other{border-left-color:var(--s1)}
+.exc-h{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.exc ul{margin:8px 0 10px;padding-left:1.2em}
+.exc li{margin:3px 0}
+.chk{border-top:1px solid var(--hair);padding:12px 0}
+.chk:first-of-type{border-top:0;padding-top:2px}
+.chk-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.chk-h b{font-size:15px}
+.chk-h .cnt{margin-left:auto;font-size:13px;color:var(--ink2)}
+.chk ul{margin:6px 0 0;padding-left:1.2em}
+.chk li{margin:3px 0}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:6px 0;border-top:1px solid var(--hair);display:grid;grid-template-columns:52px 72px minmax(0,1fr);gap:8px}
+.log li:first-child{border-top:0}.log time{color:var(--ink2);font-variant-numeric:tabular-nums}
+.banner{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--border);border-left:4px solid var(--crit);border-radius:6px;background:var(--surface);padding:12px 16px}
+.banner.ok{border-left-color:var(--good)}
+.banner.info{border-left-color:var(--s1)}
+.banner b{display:block}
+.pl td:first-child{width:60%}
+.pl .ind td:first-child{padding-left:26px;color:var(--ink2)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fchip{appearance:none;border:1px solid var(--border2);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink2)}
+.fchip[aria-pressed="true"]{background:var(--wash);color:var(--ink);border-color:var(--s1)}
+
+/* ---------- charts */
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.grid{stroke:var(--hair);stroke-width:1}.axis{stroke:var(--axis);stroke-width:1}
+.tick{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}
+.note{fill:var(--ink2);font-size:12px;font-weight:600}
+.lab{fill:var(--ink);font-size:12px;font-weight:700}
+.halo{stroke:var(--surface);stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
+.line{fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.area{fill:var(--s1);opacity:.10}
+.warnline{stroke:var(--ink2);stroke-width:1.5;stroke-dasharray:5 4}
+.cross{stroke:var(--axis);stroke-width:1}
+.band{fill:transparent}
+.bar-g{outline:none;cursor:default}
+.bar-g:hover .band,.bar-g:focus .band{fill:var(--hover)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2);margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--surface);border:1px solid var(--border2);border-radius:6px;
+  box-shadow:var(--shadow);padding:8px 10px;font-size:13px;max-width:280px}
+.tip-h{color:var(--ink2);font-size:12px;margin-bottom:2px}
+.tip-row{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tip-row .key{width:12px;height:2px;border-radius:1px;display:inline-block}
+.tip-row span.l{color:var(--ink2)}
+
+@media (max-width:900px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .kpis{grid-template-columns:minmax(0,1fr)}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .card{padding:16px}
+  .grp-h{grid-template-columns:minmax(0,1fr) auto}
+  .grp-b{grid-column:1 / -1}
+  .kv{grid-template-columns:minmax(0,1fr)}
+  .kv dd{margin-bottom:6px}
+  .log li{grid-template-columns:48px minmax(0,1fr)}
+  .log li span.w{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <h1 id="title"></h1>
+      <span class="pill">試作｜サンプルデータ（すべて架空）</span>
+    </div>
+    <span class="asof" id="asof"></span>
+    <div class="viewer"><span>見ている人</span><span id="viewer"></span></div>
+    <button class="btn sm" id="reset" type="button">最初に戻す</button>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="画面の切り替え" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<p class="foot">この画面は試作です。取引先名・人名・金額・車台番号はすべて架空のサンプルです。Slackへの投稿、会計ソフトへの登録、クラウドBoxへの保存は画面の中だけで再現しており、実際には送信・登録していません。</p>
+<div id="tip" class="tip" hidden></div>
+<script id="data" type="application/json">{"meta":{"company":"リトラスト","channel":"#経理-リトラスト","as_of":"2026-12-08","period_from":"2026-12-01","period_to":"2026-12-07","approved_through":"2026-12-03","rules_registered_on":"2026-12-01","opening_balance":38050000,"warning_line":30000000,"approver":"石井さん","ceo":"武智さん","staff":"佐藤さん","escalate_to":"武智さん","evidence_box":"クラウドBox"},"accounts":[{"name":"普通預金","type":"asset"},{"name":"売掛金（信販）","type":"asset"},{"name":"割賦売掛金","type":"asset"},{"name":"売掛金（業者）","type":"asset"},{"name":"商品（車両）","type":"asset"},{"name":"関係会社貸付金","type":"asset"},{"name":"預り金","type":"liability"},{"name":"未払金","type":"liability"},{"name":"前受金","type":"liability"},{"name":"長期借入金","type":"liability"},{"name":"売上高","type":"revenue"},{"name":"売上原価","type":"cogs"},{"name":"仕入諸掛","type":"cogs"},{"name":"車両整備費","type":"cogs"},{"name":"給料手当","type":"sga"},{"name":"地代家賃","type":"sga"},{"name":"通信費","type":"sga"},{"name":"水道光熱費","type":"sga"},{"name":"広告宣伝費","type":"sga"},{"name":"支払手数料","type":"sga"},{"name":"支払報酬","type":"sga"},{"name":"保険料","type":"sga"},{"name":"荷造運賃","type":"sga"},{"name":"受取手数料","type":"nonop_income"},{"name":"支払利息","type":"nonop_expense"}],"bank":[{"id":"B-001","date":"2026-12-01","desc":"ミライシンパン（カ","out":0,"in":2310000,"balance":40360000},{"id":"B-002","date":"2026-12-01","desc":"ミナトフドウサン（カ　ヤチン","out":440000,"in":0,"balance":39920000},{"id":"B-003","date":"2026-12-01","desc":"フリコミテスウリヨウ","out":660,"in":0,"balance":39919340},{"id":"B-004","date":"2026-12-01","desc":"ヤマダ　タロウ","out":0,"in":38000,"balance":39957340},{"id":"B-005","date":"2026-12-01","desc":"ミナトオートオークシヨン（カ","out":2970000,"in":0,"balance":36987340},{"id":"B-006","date":"2026-12-01","desc":"サンプルモバイル（カ","out":28600,"in":0,"balance":36958740},{"id":"B-007","date":"2026-12-02","desc":"アオゾラクレジツト（カ","out":0,"in":1650000,"balance":38608740},{"id":"B-008","date":"2026-12-02","desc":"サンプルガス（カ","out":9680,"in":0,"balance":38599060},{"id":"B-009","date":"2026-12-02","desc":"タナカ　ハナコ","out":0,"in":42000,"balance":38641060},{"id":"B-010","date":"2026-12-02","desc":"ヒガシセイビコウギヨウ（カ","out":96800,"in":0,"balance":38544260},{"id":"B-011","date":"2026-12-02","desc":"カーポータル（カ　ケイサイリヨウ","out":165000,"in":0,"balance":38379260},{"id":"B-012","date":"2026-12-02","desc":"フリコミテスウリヨウ","out":440,"in":0,"balance":38378820},{"id":"B-013","date":"2026-12-03","desc":"ミナトオートオークシヨン（カ","out":1848000,"in":0,"balance":36530820},{"id":"B-014","date":"2026-12-03","desc":"ミライシンパン（カ","out":0,"in":1980000,"balance":38510820},{"id":"B-015","date":"2026-12-03","desc":"ミナトオートリース（カ","out":0,"in":2640000,"balance":41150820},{"id":"B-016","date":"2026-12-03","desc":"スズキ　イチロウ","out":0,"in":35000,"balance":41185820},{"id":"B-017","date":"2026-12-03","desc":"ミナトデンリヨク（カ","out":84700,"in":0,"balance":41101120},{"id":"B-018","date":"2026-12-03","desc":"ゴヘンサイ　ガンキン","out":1500000,"in":0,"balance":39601120},{"id":"B-019","date":"2026-12-03","desc":"ゴヘンサイ　リソク","out":187500,"in":0,"balance":39413620},{"id":"B-020","date":"2026-12-03","desc":"フリコミテスウリヨウ","out":660,"in":0,"balance":39412960},{"id":"B-021","date":"2026-12-04","desc":"アオゾラクレジツト（カ","out":0,"in":2750000,"balance":42162960},{"id":"B-022","date":"2026-12-04","desc":"オートガレージワンガン（カ","out":330000,"in":0,"balance":41832960},{"id":"B-023","date":"2026-12-04","desc":"リクソウネツト（カ","out":44000,"in":0,"balance":41788960},{"id":"B-024","date":"2026-12-04","desc":"ワタナベ　ユウコ","out":0,"in":40000,"balance":41828960},{"id":"B-025","date":"2026-12-04","desc":"シユウノウダイコウ　コウザフリカエ","out":0,"in":4186000,"balance":46014960},{"id":"B-026","date":"2026-12-04","desc":"ニシジドウシヤバンキン（ユ","out":143000,"in":0,"balance":45871960},{"id":"B-027","date":"2026-12-04","desc":"サンプルソンポ（カ　ジバイセキ","out":71280,"in":0,"balance":45800680},{"id":"B-028","date":"2026-12-04","desc":"ジドウシヤゼイ　ノウフ","out":118500,"in":0,"balance":45682180},{"id":"B-029","date":"2026-12-04","desc":"ウイルロツク（カ","out":550000,"in":0,"balance":45132180},{"id":"B-030","date":"2026-12-04","desc":"テイーアールエス（カ","out":1100000,"in":0,"balance":44032180},{"id":"B-031","date":"2026-12-04","desc":"フリコミテスウリヨウ","out":880,"in":0,"balance":44031300},{"id":"B-032","date":"2026-12-07","desc":"ミライシンパン（カ","out":0,"in":3080000,"balance":47111300},{"id":"B-033","date":"2026-12-07","desc":"ミナトオートオークシヨン（カ","out":3410000,"in":0,"balance":43701300},{"id":"B-034","date":"2026-12-07","desc":"リクソウネツト（カ","out":27500,"in":0,"balance":43673800},{"id":"B-035","date":"2026-12-07","desc":"ヤマダ　タロウ","out":0,"in":150000,"balance":43823800},{"id":"B-036","date":"2026-12-07","desc":"ミナトオートリース（カ","out":0,"in":5280000,"balance":49103800},{"id":"B-037","date":"2026-12-07","desc":"コバヤシ　マサル","out":0,"in":45000,"balance":49148800},{"id":"B-038","date":"2026-12-07","desc":"ヒガシセイビコウギヨウ（カ","out":96800,"in":0,"balance":49052000},{"id":"B-039","date":"2026-12-07","desc":"サンプルカード（カ","out":412380,"in":0,"balance":48639620},{"id":"B-040","date":"2026-12-07","desc":"ミナトスイドウキヨク","out":12430,"in":0,"balance":48627190},{"id":"B-041","date":"2026-12-07","desc":"ミナトオートオークシヨン（カ","out":0,"in":1265000,"balance":49892190},{"id":"B-042","date":"2026-12-07","desc":"フリコミテスウリヨウ","out":660,"in":0,"balance":49891530},{"id":"B-043","date":"2026-12-07","desc":"イトウ　ケンタ","out":0,"in":39000,"balance":49930530},{"id":"B-044","date":"2026-12-07","desc":"ニシジドウシヤバンキン（ユ","out":33000,"in":0,"balance":49897530},{"id":"B-045","date":"2026-12-07","desc":"リクソウネツト（カ","out":38500,"in":0,"balance":49859030},{"id":"B-046","date":"2026-12-07","desc":"ホケンダイリテン　テスウリヨウ","out":0,"in":124300,"balance":49983330},{"id":"B-047","date":"2026-12-07","desc":"ミナトフドウサン（カ　ヤチン","out":880000,"in":0,"balance":49103330}],"sales_count":7,"entries":[{"id":"J-0001","source":"bank","source_id":"B-001","date":"2026-12-01","debit":"普通預金","credit":"売掛金（信販）","amount":2310000,"tax":"対象外","memo":"ミライシンパン（カ","rule_id":"R-001","status":"approved","flags":[],"tags":["R-001"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-02"},{"id":"J-0002","source":"bank","source_id":"B-002","date":"2026-12-01","debit":"地代家賃","credit":"普通預金","amount":440000,"tax":"課税仕入10%","memo":"ミナトフドウサン（カ　ヤチン","rule_id":"R-007","status":"approved","flags":[],"tags":["R-007"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-02"},{"id":"J-0003","source":"bank","source_id":"B-003","date":"2026-12-01","debit":"支払手数料","credit":"普通預金","amount":660,"tax":"課税仕入10%","memo":"フリコミテスウリヨウ","rule_id":"R-015","status":"approved","flags":[],"tags":["R-015"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-02"},{"id":"J-0004","source":"bank","source_id":"B-004","date":"2026-12-01","debit":"普通預金","credit":"割賦売掛金","amount":38000,"tax":"対象外","memo":"ヤマダ　タロウ","rule_id":"R-002","status":"approved","flags":[],"tags":["R-002"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-02"},{"id":"J-0005","source":"bank","source_id":"B-005","date":"2026-12-01","debit":"商品（車両）","credit":"普通預金","amount":2970000,"tax":"課税仕入10%","memo":"ミナトオートオークシヨン（カ","rule_id":"R-004","status":"approved","flags":[],"tags":["R-004"],"approver":"approver","chassis":"SMP-0201","contract":null,"evidence":{"required":"落札明細","file":"20261201_落札明細_2970000.pdf"},"approved_on":"2026-12-02"},{"id":"J-0006","source":"bank","source_id":"B-006","date":"2026-12-01","debit":"通信費","credit":"普通預金","amount":28600,"tax":"課税仕入10%","memo":"サンプルモバイル（カ","rule_id":"R-010","status":"approved","flags":[],"tags":["R-010"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-02"},{"id":"J-0007","source":"bank","source_id":"B-007","date":"2026-12-02","debit":"普通預金","credit":"売掛金（信販）","amount":1650000,"tax":"対象外","memo":"アオゾラクレジツト（カ","rule_id":"R-001","status":"approved","flags":[],"tags":["R-001"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-03"},{"id":"J-0008","source":"bank","source_id":"B-008","date":"2026-12-02","debit":"水道光熱費","credit":"普通預金","amount":9680,"tax":"課税仕入10%","memo":"サンプルガス（カ","rule_id":"R-011","status":"approved","flags":[],"tags":["R-011"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-03"},{"id":"J-0009","source":"bank","source_id":"B-009","date":"2026-12-02","debit":"普通預金","credit":"割賦売掛金","amount":42000,"tax":"対象外","memo":"タナカ　ハナコ","rule_id":"R-002","status":"approved","flags":[],"tags":["R-002"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-03"},{"id":"J-0010","source":"bank","source_id":"B-010","date":"2026-12-02","debit":"車両整備費","credit":"普通預金","amount":96800,"tax":"課税仕入10%","memo":"ヒガシセイビコウギヨウ（カ","rule_id":"R-006","status":"approved","flags":[],"tags":["R-006"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"請求書","file":"20261202_請求書_ヒガシ整備_96800.pdf"},"approved_on":"2026-12-03"},{"id":"J-0011","source":"bank","source_id":"B-011","date":"2026-12-02","debit":"広告宣伝費","credit":"普通預金","amount":165000,"tax":"課税仕入10%","memo":"カーポータル（カ　ケイサイリヨウ","rule_id":"R-012","status":"approved","flags":[],"tags":["R-012"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"請求書","file":"20261202_請求書_掲載料_165000.pdf"},"approved_on":"2026-12-03"},{"id":"J-0012","source":"bank","source_id":"B-012","date":"2026-12-02","debit":"支払手数料","credit":"普通預金","amount":440,"tax":"課税仕入10%","memo":"フリコミテスウリヨウ","rule_id":"R-015","status":"approved","flags":[],"tags":["R-015"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-03"},{"id":"J-0013","source":"bank","source_id":"B-013","date":"2026-12-03","debit":"商品（車両）","credit":"普通預金","amount":1848000,"tax":"課税仕入10%","memo":"ミナトオートオークシヨン（カ","rule_id":"R-004","status":"hold","flags":[],"tags":["R-004"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"落札明細","file":null},"approved_on":null},{"id":"J-0014","source":"bank","source_id":"B-014","date":"2026-12-03","debit":"普通預金","credit":"売掛金（信販）","amount":1980000,"tax":"対象外","memo":"ミライシンパン（カ","rule_id":"R-001","status":"approved","flags":[],"tags":["R-001"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0015","source":"bank","source_id":"B-015","date":"2026-12-03","debit":"普通預金","credit":"売掛金（業者）","amount":2640000,"tax":"対象外","memo":"ミナトオートリース（カ","rule_id":"R-016","status":"approved","flags":[],"tags":["R-016"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0016","source":"bank","source_id":"B-016","date":"2026-12-03","debit":"普通預金","credit":"割賦売掛金","amount":35000,"tax":"対象外","memo":"スズキ　イチロウ","rule_id":"R-002","status":"approved","flags":[],"tags":["R-002"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0017","source":"bank","source_id":"B-017","date":"2026-12-03","debit":"水道光熱費","credit":"普通預金","amount":84700,"tax":"課税仕入10%","memo":"ミナトデンリヨク（カ","rule_id":"R-011","status":"approved","flags":[],"tags":["R-011"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0018","source":"bank","source_id":"B-018","date":"2026-12-03","debit":"長期借入金","credit":"普通預金","amount":1500000,"tax":"対象外","memo":"ゴヘンサイ　ガンキン","rule_id":"R-013","status":"approved","flags":[],"tags":["R-013"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0019","source":"bank","source_id":"B-019","date":"2026-12-03","debit":"支払利息","credit":"普通預金","amount":187500,"tax":"非課税","memo":"ゴヘンサイ　リソク","rule_id":"R-014","status":"approved","flags":[],"tags":["R-014"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0020","source":"bank","source_id":"B-020","date":"2026-12-03","debit":"支払手数料","credit":"普通預金","amount":660,"tax":"課税仕入10%","memo":"フリコミテスウリヨウ","rule_id":"R-015","status":"approved","flags":[],"tags":["R-015"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0021","source":"bank","source_id":"B-021","date":"2026-12-04","debit":"普通預金","credit":"売掛金（信販）","amount":2750000,"tax":"対象外","memo":"アオゾラクレジツト（カ","rule_id":"R-001","status":"pending","flags":[],"tags":["R-001"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0024","source":"bank","source_id":"B-024","date":"2026-12-04","debit":"普通預金","credit":"割賦売掛金","amount":40000,"tax":"対象外","memo":"ワタナベ　ユウコ","rule_id":"R-002","status":"pending","flags":[],"tags":["R-002"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0025","source":"bank","source_id":"B-025","date":"2026-12-04","debit":"普通預金","credit":"割賦売掛金","amount":4186000,"tax":"対象外","memo":"シユウノウダイコウ　コウザフリカエ","rule_id":"R-003","status":"pending","flags":[],"tags":["R-003"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0026","source":"bank","source_id":"B-026","date":"2026-12-04","debit":"車両整備費","credit":"普通預金","amount":143000,"tax":"課税仕入10%","memo":"ニシジドウシヤバンキン（ユ","rule_id":"R-006","status":"hold","flags":[],"tags":["R-006"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"請求書","file":null},"approved_on":null},{"id":"J-0027","source":"bank","source_id":"B-027","date":"2026-12-04","debit":"保険料","credit":"普通預金","amount":71280,"tax":"非課税","memo":"サンプルソンポ（カ　ジバイセキ","rule_id":"R-017","status":"pending","flags":[],"tags":["R-017"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"保険料の明細","file":"20261204_自賠責_71280.pdf"},"approved_on":null},{"id":"J-0028","source":"bank","source_id":"B-028","date":"2026-12-04","debit":"預り金","credit":"普通預金","amount":118500,"tax":"対象外","memo":"ジドウシヤゼイ　ノウフ","rule_id":"R-018","status":"pending","flags":[],"tags":["R-018"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"納付書","file":"20261204_納付書_118500.jpg"},"approved_on":null},{"id":"J-0029","source":"bank","source_id":"B-029","date":"2026-12-04","debit":"支払報酬","credit":"普通預金","amount":550000,"tax":"課税仕入10%","memo":"ウイルロツク（カ","rule_id":"R-021","status":"pending","flags":[],"tags":["R-021","武智さん承認"],"approver":"ceo","chassis":null,"contract":null,"evidence":{"required":"請求書","file":"20261204_請求書_WillRock_550000.pdf"},"approved_on":null},{"id":"J-0030","source":"bank","source_id":"B-030","date":"2026-12-04","debit":"関係会社貸付金","credit":"普通預金","amount":1100000,"tax":"対象外","memo":"テイーアールエス（カ","rule_id":"R-022","status":"pending","flags":[],"tags":["R-022","グループ内"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0031","source":"bank","source_id":"B-031","date":"2026-12-04","debit":"支払手数料","credit":"普通預金","amount":880,"tax":"課税仕入10%","memo":"フリコミテスウリヨウ","rule_id":"R-015","status":"pending","flags":[],"tags":["R-015"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0032","source":"bank","source_id":"B-032","date":"2026-12-07","debit":"普通預金","credit":"売掛金（信販）","amount":3080000,"tax":"対象外","memo":"ミライシンパン（カ","rule_id":"R-001","status":"pending","flags":[],"tags":["R-001"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0033","source":"bank","source_id":"B-033","date":"2026-12-07","debit":"商品（車両）","credit":"普通預金","amount":3410000,"tax":"課税仕入10%","memo":"ミナトオートオークシヨン（カ","rule_id":"R-004","status":"pending","flags":[],"tags":["R-004"],"approver":"approver","chassis":"SMP-0203","contract":null,"evidence":{"required":"落札明細","file":"20261207_落札明細_3410000.pdf"},"approved_on":null},{"id":"J-0036","source":"bank","source_id":"B-036","date":"2026-12-07","debit":"普通預金","credit":"売掛金（業者）","amount":5280000,"tax":"対象外","memo":"ミナトオートリース（カ","rule_id":"R-016","status":"pending","flags":[],"tags":["R-016"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0037","source":"bank","source_id":"B-037","date":"2026-12-07","debit":"普通預金","credit":"割賦売掛金","amount":45000,"tax":"対象外","memo":"コバヤシ　マサル","rule_id":"R-002","status":"pending","flags":[],"tags":["R-002"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0038","source":"bank","source_id":"B-038","date":"2026-12-07","debit":"車両整備費","credit":"普通預金","amount":96800,"tax":"課税仕入10%","memo":"ヒガシセイビコウギヨウ（カ","rule_id":"R-006","status":"exception","flags":[{"check":"二重計上","text":"12/2にも同じ相手・同じ金額の支払いがあります。二重払いでないか確認してください"}],"tags":["R-006","要確認"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"請求書","file":"20261207_請求書_ヒガシ整備_96800.pdf"},"approved_on":null},{"id":"J-0039","source":"bank","source_id":"B-039","date":"2026-12-07","debit":"未払金","credit":"普通預金","amount":412380,"tax":"対象外","memo":"サンプルカード（カ","rule_id":"R-019","status":"pending","flags":[],"tags":["R-019"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"利用明細","file":"20261207_カード利用明細_412380.pdf"},"approved_on":null},{"id":"J-0040","source":"bank","source_id":"B-040","date":"2026-12-07","debit":"水道光熱費","credit":"普通預金","amount":12430,"tax":"課税仕入10%","memo":"ミナトスイドウキヨク","rule_id":"R-011","status":"pending","flags":[],"tags":["R-011"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0041","source":"bank","source_id":"B-041","date":"2026-12-07","debit":"普通預金","credit":"売掛金（業者）","amount":1265000,"tax":"対象外","memo":"ミナトオートオークシヨン（カ","rule_id":"R-005","status":"pending","flags":[],"tags":["R-005"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0042","source":"bank","source_id":"B-042","date":"2026-12-07","debit":"支払手数料","credit":"普通預金","amount":660,"tax":"課税仕入10%","memo":"フリコミテスウリヨウ","rule_id":"R-015","status":"pending","flags":[],"tags":["R-015"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0043","source":"bank","source_id":"B-043","date":"2026-12-07","debit":"普通預金","credit":"割賦売掛金","amount":39000,"tax":"対象外","memo":"イトウ　ケンタ","rule_id":"R-002","status":"pending","flags":[],"tags":["R-002"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0044","source":"bank","source_id":"B-044","date":"2026-12-07","debit":"車両整備費","credit":"普通預金","amount":33000,"tax":"課税仕入10%","memo":"ニシジドウシヤバンキン（ユ","rule_id":"R-006","status":"hold","flags":[],"tags":["R-006"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"請求書","file":null},"approved_on":null},{"id":"J-0045","source":"bank","source_id":"B-047","date":"2026-12-07","debit":"地代家賃","credit":"普通預金","amount":880000,"tax":"課税仕入10%","memo":"ミナトフドウサン（カ　ヤチン","rule_id":"R-007","status":"exception","flags":[{"check":"いつもの金額・回数","text":"金額がいつもの範囲（40万円〜48万円）を外れています"},{"check":"いつもの金額・回数","text":"今月すでに同じ種類の支払いがあります（12/1 440,000円）"}],"tags":["R-007","要確認"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0054","source":"erp","source_id":"K-2612-001","date":"2026-12-01","debit":"売掛金（信販）","credit":"売上高","amount":1320000,"tax":"課税売上10%","memo":"軽自動車（サンプルA）　サンプル顧客A様　ミライ信販","rule_id":"R-101","status":"approved","flags":[],"tags":["R-101"],"approver":"approver","chassis":"SMP-0101","contract":"K-2612-001","evidence":{"required":null,"file":null},"approved_on":"2026-12-02"},{"id":"J-0055","source":"erp","source_id":"K-2612-001","date":"2026-12-01","debit":"売上原価","credit":"商品（車両）","amount":980000,"tax":"対象外","memo":"軽自動車（サンプルA）　原価の振替","rule_id":"R-103","status":"approved","flags":[],"tags":["R-103"],"approver":"approver","chassis":"SMP-0101","contract":"K-2612-001","evidence":{"required":null,"file":null},"approved_on":"2026-12-02"},{"id":"J-0056","source":"erp","source_id":"K-2612-002","date":"2026-12-02","debit":"売掛金（信販）","credit":"売上高","amount":2310000,"tax":"課税売上10%","memo":"ミニバン（サンプルB）　サンプル顧客B様　アオゾラクレジット","rule_id":"R-101","status":"approved","flags":[],"tags":["R-101"],"approver":"approver","chassis":"SMP-0102","contract":"K-2612-002","evidence":{"required":null,"file":null},"approved_on":"2026-12-03"},{"id":"J-0057","source":"erp","source_id":"K-2612-002","date":"2026-12-02","debit":"売上原価","credit":"商品（車両）","amount":1790000,"tax":"対象外","memo":"ミニバン（サンプルB）　原価の振替","rule_id":"R-103","status":"approved","flags":[],"tags":["R-103"],"approver":"approver","chassis":"SMP-0102","contract":"K-2612-002","evidence":{"required":null,"file":null},"approved_on":"2026-12-03"},{"id":"J-0058","source":"erp","source_id":"K-2612-003","date":"2026-12-03","debit":"割賦売掛金","credit":"売上高","amount":990000,"tax":"課税売上10%","memo":"コンパクトカー（サンプルC）　サンプル顧客C様　自社割賦","rule_id":"R-102","status":"approved","flags":[],"tags":["R-102"],"approver":"approver","chassis":"SMP-0103","contract":"K-2612-003","evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0059","source":"erp","source_id":"K-2612-003","date":"2026-12-03","debit":"売上原価","credit":"商品（車両）","amount":720000,"tax":"対象外","memo":"コンパクトカー（サンプルC）　原価の振替","rule_id":"R-103","status":"approved","flags":[],"tags":["R-103"],"approver":"approver","chassis":"SMP-0103","contract":"K-2612-003","evidence":{"required":null,"file":null},"approved_on":"2026-12-04"},{"id":"J-0060","source":"erp","source_id":"K-2612-004","date":"2026-12-04","debit":"売掛金（信販）","credit":"売上高","amount":2750000,"tax":"課税売上10%","memo":"SUV（サンプルD）　サンプル顧客D様　アオゾラクレジット","rule_id":"R-101","status":"pending","flags":[],"tags":["R-101"],"approver":"approver","chassis":"SMP-0104","contract":"K-2612-004","evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0061","source":"erp","source_id":"K-2612-004","date":"2026-12-04","debit":"売上原価","credit":"商品（車両）","amount":2120000,"tax":"対象外","memo":"SUV（サンプルD）　原価の振替","rule_id":"R-103","status":"pending","flags":[],"tags":["R-103"],"approver":"approver","chassis":"SMP-0104","contract":"K-2612-004","evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0062","source":"erp","source_id":"K-2612-005","date":"2026-12-05","debit":"割賦売掛金","credit":"売上高","amount":1100000,"tax":"課税売上10%","memo":"軽自動車（サンプルE）　サンプル顧客E様　自社割賦","rule_id":"R-102","status":"pending","flags":[],"tags":["R-102"],"approver":"approver","chassis":"SMP-0105","contract":"K-2612-005","evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0063","source":"erp","source_id":"K-2612-005","date":"2026-12-05","debit":"売上原価","credit":"商品（車両）","amount":810000,"tax":"対象外","memo":"軽自動車（サンプルE）　原価の振替","rule_id":"R-103","status":"pending","flags":[],"tags":["R-103"],"approver":"approver","chassis":"SMP-0105","contract":"K-2612-005","evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0064","source":"erp","source_id":"K-2612-006","date":"2026-12-06","debit":"売掛金（信販）","credit":"売上高","amount":1650000,"tax":"課税売上10%","memo":"セダン（サンプルF）　サンプル顧客F様　ミライ信販","rule_id":"R-101","status":"pending","flags":[],"tags":["R-101"],"approver":"approver","chassis":"SMP-0106","contract":"K-2612-006","evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0065","source":"erp","source_id":"K-2612-006","date":"2026-12-06","debit":"売上原価","credit":"商品（車両）","amount":1240000,"tax":"対象外","memo":"セダン（サンプルF）　原価の振替","rule_id":"R-103","status":"pending","flags":[],"tags":["R-103"],"approver":"approver","chassis":"SMP-0106","contract":"K-2612-006","evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0066","source":"erp","source_id":"K-2612-007","date":"2026-12-07","debit":"売掛金（信販）","credit":"売上高","amount":3080000,"tax":"課税売上10%","memo":"ミニバン（サンプルG）　サンプル顧客G様　ミライ信販","rule_id":"R-101","status":"pending","flags":[],"tags":["R-101"],"approver":"approver","chassis":"SMP-0107","contract":"K-2612-007","evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0067","source":"erp","source_id":"K-2612-007","date":"2026-12-07","debit":"売上原価","credit":"商品（車両）","amount":2400000,"tax":"対象外","memo":"ミニバン（サンプルG）　原価の振替","rule_id":"R-103","status":"pending","flags":[],"tags":["R-103"],"approver":"approver","chassis":"SMP-0107","contract":"K-2612-007","evidence":{"required":null,"file":null},"approved_on":null}],"questions":[{"kind":"new_kind","to":"approver","to_name":"石井さん","bank_ids":["B-023","B-034","B-045"],"text":"新しい種類の取引です。リクソウネツト（カ への出金が3件（計 110,000円）あります。処理方法を決めてください。","rows":[{"date":"2026-12-04","desc":"リクソウネツト（カ","amount":44000},{"date":"2026-12-07","desc":"リクソウネツト（カ","amount":27500},{"date":"2026-12-07","desc":"リクソウネツト（カ","amount":38500}],"recommend":"A","reason":"オークションの落札日の直後に発生しており、仕入れた車両の搬入とみられるため","options":[{"key":"A","label":"仕入れにかかった費用として、車両の原価に含める","reply":"A：仕入れにかかった費用として、車両の原価に含める","detail":"借方 仕入諸掛／貸方 普通預金（課税仕入10%）","proposal":{"rule":{"id":"R-023","name":"車両の陸送費","direction":"out","keywords":["リクソウネツト"],"debit":"仕入諸掛","credit":"普通預金","tax":"課税仕入10%","evidence":null,"cash_category":"車両の仕入れ","timing":"出金日","reason":"仕入れた車両を店舗へ運ぶ費用は、仕入れに付随する費用として原価に含める","ask_when":"なし"},"entries":[{"id":"J-0046","source":"bank","source_id":"B-023","date":"2026-12-04","debit":"仕入諸掛","credit":"普通預金","amount":44000,"tax":"課税仕入10%","memo":"リクソウネツト（カ","rule_id":"R-023","status":"pending","flags":[],"tags":["R-023","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0047","source":"bank","source_id":"B-034","date":"2026-12-07","debit":"仕入諸掛","credit":"普通預金","amount":27500,"tax":"課税仕入10%","memo":"リクソウネツト（カ","rule_id":"R-023","status":"pending","flags":[],"tags":["R-023","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0048","source":"bank","source_id":"B-045","date":"2026-12-07","debit":"仕入諸掛","credit":"普通預金","amount":38500,"tax":"課税仕入10%","memo":"リクソウネツト（カ","rule_id":"R-023","status":"pending","flags":[],"tags":["R-023","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null}],"impact":"すでに記帳した取引のうち、このルールに当てはまるものは0件です（記帳済の仕訳は変わりません）。まだ処理していない3件（計 110,000円）が、このルールで処理されます。"},"followup":"ご判断をもとに、ルールの案 R-023「車両の陸送費」と仕訳の例を作り、過去の取引への影響を確かめました。ルール台帳の画面に、承認待ちの案として出しています。台帳に登録されるまで、この3件は仕訳になりません。"},{"key":"B","label":"販売のための運送費として、経費にする","reply":"B：販売のための運送費として、経費にする","detail":"借方 荷造運賃／貸方 普通預金（課税仕入10%）","proposal":{"rule":{"id":"R-023","name":"車両の陸送費","direction":"out","keywords":["リクソウネツト"],"debit":"荷造運賃","credit":"普通預金","tax":"課税仕入10%","evidence":null,"cash_category":"車両の仕入れ","timing":"出金日","reason":"お客様への納車のための運送費は、販売の経費として処理する","ask_when":"なし"},"entries":[{"id":"J-0049","source":"bank","source_id":"B-023","date":"2026-12-04","debit":"荷造運賃","credit":"普通預金","amount":44000,"tax":"課税仕入10%","memo":"リクソウネツト（カ","rule_id":"R-023","status":"pending","flags":[],"tags":["R-023","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0050","source":"bank","source_id":"B-034","date":"2026-12-07","debit":"荷造運賃","credit":"普通預金","amount":27500,"tax":"課税仕入10%","memo":"リクソウネツト（カ","rule_id":"R-023","status":"pending","flags":[],"tags":["R-023","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null},{"id":"J-0051","source":"bank","source_id":"B-045","date":"2026-12-07","debit":"荷造運賃","credit":"普通預金","amount":38500,"tax":"課税仕入10%","memo":"リクソウネツト（カ","rule_id":"R-023","status":"pending","flags":[],"tags":["R-023","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null}],"impact":"すでに記帳した取引のうち、このルールに当てはまるものは0件です（記帳済の仕訳は変わりません）。まだ処理していない3件（計 110,000円）が、このルールで処理されます。"},"followup":"ご判断をもとに、ルールの案 R-023「車両の陸送費」と仕訳の例を作り、過去の取引への影響を確かめました。ルール台帳の画面に、承認待ちの案として出しています。台帳に登録されるまで、この3件は仕訳になりません。"},{"key":"C","label":"保留して税理士に確認する","escalate":true,"reply":"C：保留して税理士に確認する","followup":"保留にしました。税理士への確認事項に追加します。"}],"id":"Q-01"},{"kind":"new_kind","to":"approver","to_name":"石井さん","bank_ids":["B-046"],"text":"新しい種類の取引です。ホケンダイリテン　テスウリヨウ からの入金が1件（計 124,300円）あります。処理方法を決めてください。","rows":[{"date":"2026-12-07","desc":"ホケンダイリテン　テスウリヨウ","amount":124300}],"recommend":"B","reason":"車両の販売そのものではなく、付随して受け取る手数料のため","options":[{"key":"A","label":"本業の売上に含める","reply":"A：本業の売上に含める","detail":"借方 普通預金／貸方 売上高（課税売上10%）","proposal":{"rule":{"id":"R-024","name":"保険代理店の手数料の入金","direction":"in","keywords":["ホケンダイリテンテスウリヨウ"],"debit":"普通預金","credit":"売上高","tax":"課税売上10%","evidence":null,"cash_category":"信販会社からの入金","timing":"入金日","reason":"保険の取り次ぎを本業の一部とみて、売上に含める","ask_when":"なし"},"entries":[{"id":"J-0052","source":"bank","source_id":"B-046","date":"2026-12-07","debit":"普通預金","credit":"売上高","amount":124300,"tax":"課税売上10%","memo":"ホケンダイリテン　テスウリヨウ","rule_id":"R-024","status":"pending","flags":[],"tags":["R-024","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null}],"impact":"すでに記帳した取引のうち、このルールに当てはまるものは0件です（記帳済の仕訳は変わりません）。まだ処理していない1件（計 124,300円）が、このルールで処理されます。"},"followup":"ご判断をもとに、ルールの案 R-024「保険代理店の手数料の入金」と仕訳の例を作り、過去の取引への影響を確かめました。ルール台帳の画面に、承認待ちの案として出しています。台帳に登録されるまで、この1件は仕訳になりません。"},{"key":"B","label":"本業以外の収益（受取手数料）にする","reply":"B：本業以外の収益（受取手数料）にする","detail":"借方 普通預金／貸方 受取手数料（課税売上10%）","proposal":{"rule":{"id":"R-024","name":"保険代理店の手数料の入金","direction":"in","keywords":["ホケンダイリテンテスウリヨウ"],"debit":"普通預金","credit":"受取手数料","tax":"課税売上10%","evidence":null,"cash_category":"信販会社からの入金","timing":"入金日","reason":"車両の販売に付随して受け取る手数料は、本業以外の収益として分けて見る","ask_when":"なし"},"entries":[{"id":"J-0053","source":"bank","source_id":"B-046","date":"2026-12-07","debit":"普通預金","credit":"受取手数料","amount":124300,"tax":"課税売上10%","memo":"ホケンダイリテン　テスウリヨウ","rule_id":"R-024","status":"pending","flags":[],"tags":["R-024","新ルール"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null}],"impact":"すでに記帳した取引のうち、このルールに当てはまるものは0件です（記帳済の仕訳は変わりません）。まだ処理していない1件（計 124,300円）が、このルールで処理されます。"},"followup":"ご判断をもとに、ルールの案 R-024「保険代理店の手数料の入金」と仕訳の例を作り、過去の取引への影響を確かめました。ルール台帳の画面に、承認待ちの案として出しています。台帳に登録されるまで、この1件は仕訳になりません。"},{"key":"C","label":"保留して税理士に確認する","escalate":true,"reply":"C：保留して税理士に確認する","followup":"保留にしました。税理士への確認事項に追加します。"}],"id":"Q-02"},{"kind":"choice","to":"staff","to_name":"佐藤さん","bank_ids":["B-022"],"text":"12/4の330,000円の出金（オートガレージワンガン（カ）は何の取引ですか？","options":[{"key":"A","label":"車両の仕入れ","entries":[{"id":"J-0022","source":"bank","source_id":"B-022","date":"2026-12-04","debit":"商品（車両）","credit":"普通預金","amount":330000,"tax":"課税仕入10%","memo":"オートガレージワンガン（カ（担当者の回答：車両の仕入れ）","rule_id":"R-004","status":"pending","flags":[],"tags":["R-004"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"落札明細","file":null},"approved_on":null}],"reply":"A：車両の仕入れ","followup":"ありがとうございます。「車両の仕入れ（オークション）」として仕訳案を作りました（借方 商品（車両）／貸方 普通預金　330,000円）。落札明細が届くまでは証憑待ちです。続けて落札明細をお願いします。"},{"key":"B","label":"修理代","entries":[{"id":"J-0023","source":"bank","source_id":"B-022","date":"2026-12-04","debit":"車両整備費","credit":"普通預金","amount":330000,"tax":"課税仕入10%","memo":"オートガレージワンガン（カ（担当者の回答：修理代）","rule_id":"R-006","status":"pending","flags":[],"tags":["R-006"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":"請求書","file":null},"approved_on":null}],"reply":"B：修理代","followup":"ありがとうございます。「修理・整備代」として仕訳案を作りました（借方 車両整備費／貸方 普通預金　330,000円）。請求書が届くまでは証憑待ちです。続けて請求書をお願いします。"},{"key":"C","label":"わからない","escalate":true,"reply":"C：わからない","followup":"承知しました。武智さんに確認します（週1回のまとめで質問します）。"}],"id":"Q-03"},{"kind":"choice","to":"staff","to_name":"佐藤さん","bank_ids":["B-035"],"text":"12/7にヤマダ　タロウ様から150,000円の入金がありました。毎月の予定額（38,000円）と違います。何の入金ですか？","options":[{"key":"A","label":"割賦の繰上げ返済","entries":[{"id":"J-0034","source":"bank","source_id":"B-035","date":"2026-12-07","debit":"普通預金","credit":"割賦売掛金","amount":150000,"tax":"対象外","memo":"ヤマダ　タロウ（担当者の回答：割賦の繰上げ返済）","rule_id":"R-002","status":"pending","flags":[],"tags":["R-002"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null}],"reply":"A：割賦の繰上げ返済","followup":"ありがとうございます。「割賦の回収（お客様からの振込）」として仕訳案を作り、点検のうえ承認待ちに入れました（借方 普通預金／貸方 割賦売掛金　150,000円）。"},{"key":"B","label":"頭金・手付金","entries":[{"id":"J-0035","source":"bank","source_id":"B-035","date":"2026-12-07","debit":"普通預金","credit":"前受金","amount":150000,"tax":"対象外","memo":"ヤマダ　タロウ（担当者の回答：頭金・手付金）","rule_id":"R-009","status":"pending","flags":[],"tags":["R-009"],"approver":"approver","chassis":null,"contract":null,"evidence":{"required":null,"file":null},"approved_on":null}],"reply":"B：頭金・手付金","followup":"ありがとうございます。「頭金・手付金の入金」として仕訳案を作り、点検のうえ承認待ちに入れました（借方 普通預金／貸方 前受金　150,000円）。"},{"key":"C","label":"わからない","escalate":true,"reply":"C：わからない","followup":"承知しました。武智さんに確認します（週1回のまとめで質問します）。"}],"id":"Q-04"},{"kind":"evidence","to":"staff","to_name":"佐藤さん","bank_ids":["B-013"],"reminder":true,"options":[{"key":"送る","label":"落札明細を送る","release_entry":"J-0013","reply":"落札明細を送りました","followup":"受け取りました。クラウドBoxの証憑を仕訳にひも付け、点検のうえ承認待ちに入れました。","chassis":"SMP-0202"}],"text":"12/3の1,848,000円の出金（ミナトオートオークシヨン（カ）の落札明細をください。","id":"Q-05"},{"kind":"evidence","to":"staff","to_name":"佐藤さん","bank_ids":["B-026"],"reminder":false,"options":[{"key":"送る","label":"請求書を送る","release_entry":"J-0026","reply":"請求書を送りました","followup":"受け取りました。クラウドBoxの証憑を仕訳にひも付け、点検のうえ承認待ちに入れました。"}],"text":"12/4の143,000円の出金（ニシジドウシヤバンキン（ユ）の請求書をください。","id":"Q-06"},{"kind":"evidence","to":"staff","to_name":"佐藤さん","bank_ids":["B-044"],"reminder":false,"options":[{"key":"送る","label":"請求書を送る","release_entry":"J-0044","reply":"請求書を送りました","followup":"受け取りました。クラウドBoxの証憑を仕訳にひも付け、点検のうえ承認待ちに入れました。"}],"text":"12/7の33,000円の出金（ニシジドウシヤバンキン（ユ）の請求書をください。","id":"Q-07"}],"rules":[{"id":"R-001","name":"信販会社からの入金","direction":"in","keywords":["ミライシンパン","アオゾラクレジツト"],"debit":"普通預金","credit":"売掛金（信販）","tax":"対象外","evidence":null,"cash_category":"信販会社からの入金","timing":"入金日","reason":"売上は販売日にERPから計上済み。入金のときは、信販会社への債権を消すだけにする","ask_when":"ERPの販売データに対応する契約が見つからない入金","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-002","name":"割賦の回収（お客様からの振込）","direction":"in","match":"erp_receivable","debit":"普通預金","credit":"割賦売掛金","tax":"対象外","evidence":null,"cash_category":"割賦の回収","timing":"入金日","reason":"ERPの回収予定と名前・金額が一致した入金は、割賦の債権の回収として処理する","ask_when":"予定額と違う金額の入金（担当者に内容を確認する）","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-003","name":"割賦の回収（口座振替の一括入金）","direction":"in","keywords":["シユウノウダイコウ"],"debit":"普通預金","credit":"割賦売掛金","tax":"対象外","evidence":null,"cash_category":"割賦の回収","timing":"入金日","reason":"収納代行会社からの一括入金。お客様ごとの内訳はERPの回収データで持つ","ask_when":"ERPの回収合計と入金額が一致しないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-004","name":"車両の仕入れ（オークション）","direction":"out","keywords":["オートオークシヨン"],"debit":"商品（車両）","credit":"普通預金","tax":"課税仕入10%","evidence":"落札明細","check_duplicate":true,"needs_chassis":true,"cash_category":"車両の仕入れ","timing":"出金日（落札明細で車台番号を確かめる）","reason":"落札した車両は、売れるまで在庫（商品）として持つ。車台番号ごとに原価を追う","ask_when":"落札明細がない、または車台番号が確認できないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-005","name":"車両の売却代金の入金（オークション出品）","direction":"in","keywords":["オートオークシヨン"],"debit":"普通預金","credit":"売掛金（業者）","tax":"対象外","evidence":null,"cash_category":"出口（リース会社など）への売却","timing":"入金日","reason":"出品して売れた車両の代金。売上はERPで計上済みのため、入金のときは債権を消すだけにする","ask_when":"ERPに対応する売却が見つからないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-006","name":"修理・整備代","direction":"out","keywords":["セイビ","バンキン"],"debit":"車両整備費","credit":"普通預金","tax":"課税仕入10%","evidence":"請求書","check_duplicate":true,"cash_category":"家賃・固定費","timing":"出金日","reason":"在庫車両の整備・板金は、販売のための原価として処理する","ask_when":"同じ相手・同じ金額の支払いが7日以内に続くとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-007","name":"店舗の家賃","direction":"out","keywords":["ヤチン"],"debit":"地代家賃","credit":"普通預金","tax":"課税仕入10%","evidence":null,"expected_min":400000,"expected_max":480000,"monthly_once":true,"cash_category":"家賃・固定費","timing":"出金日","reason":"賃貸借契約にもとづく毎月の家賃。契約書があるため都度の証憑は求めない","ask_when":"金額が40万〜48万円を外れるとき、月に2回以上あるとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-008","name":"給与の支払い","direction":"out","keywords":["キユウヨ"],"debit":"給料手当","credit":"普通預金","tax":"対象外","evidence":"給与台帳","cash_category":"人件費","timing":"支給日","reason":"給与台帳にもとづく支払い","ask_when":"給与台帳の合計と出金額が一致しないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-009","name":"頭金・手付金の入金","direction":"in","debit":"普通預金","credit":"前受金","tax":"対象外","evidence":null,"cash_category":"割賦の回収","timing":"入金日","reason":"納車の前に受け取ったお金は、販売するまで前受金として預かる","ask_when":"担当者の回答で使うルール（自動では当てはめない）","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-010","name":"携帯・通信費","direction":"out","keywords":["モバイル","ツウシン"],"debit":"通信費","credit":"普通預金","tax":"課税仕入10%","evidence":null,"cash_category":"家賃・固定費","timing":"出金日","reason":"毎月の定型の支払い","ask_when":"なし","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-011","name":"電気・ガス・水道","direction":"out","keywords":["デンリヨク","ガス","スイドウ"],"debit":"水道光熱費","credit":"普通預金","tax":"課税仕入10%","evidence":null,"cash_category":"家賃・固定費","timing":"出金日","reason":"毎月の定型の支払い","ask_when":"なし","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-012","name":"中古車サイトの掲載料","direction":"out","keywords":["カーポータル"],"debit":"広告宣伝費","credit":"普通預金","tax":"課税仕入10%","evidence":"請求書","cash_category":"家賃・固定費","timing":"出金日","reason":"販売のための広告費","ask_when":"請求書と金額が違うとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-013","name":"融資の返済（元金）","direction":"out","keywords":["ゴヘンサイガンキン"],"debit":"長期借入金","credit":"普通預金","tax":"対象外","evidence":null,"cash_category":"融資の返済","timing":"出金日","reason":"返済予定表にもとづく元金の返済","ask_when":"返済予定表と金額が違うとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-014","name":"融資の返済（利息）","direction":"out","keywords":["ゴヘンサイリソク"],"debit":"支払利息","credit":"普通預金","tax":"非課税","evidence":null,"cash_category":"融資の返済","timing":"出金日","reason":"返済予定表にもとづく利息の支払い","ask_when":"返済予定表と金額が違うとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-015","name":"振込手数料","direction":"out","keywords":["フリコミテスウリヨウ"],"debit":"支払手数料","credit":"普通預金","tax":"課税仕入10%","evidence":null,"cash_category":"家賃・固定費","timing":"出金日","reason":"少額で定型のため、都度の証憑は求めない","ask_when":"なし","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-016","name":"リース会社への車両売却の入金","direction":"in","keywords":["リース"],"debit":"普通預金","credit":"売掛金（業者）","tax":"対象外","evidence":null,"cash_category":"出口（リース会社など）への売却","timing":"入金日","reason":"リース会社へ売却した車両の代金。売上はERPで計上済みのため、入金のときは債権を消すだけにする","ask_when":"ERPに対応する売却が見つからないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-017","name":"自賠責・自動車保険料","direction":"out","keywords":["ソンポ","ジバイセキ"],"debit":"保険料","credit":"普通預金","tax":"非課税","evidence":"保険料の明細","cash_category":"家賃・固定費","timing":"出金日","reason":"保険料は消費税がかからない取引として処理する","ask_when":"明細と金額が違うとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-018","name":"自動車税・登録費用（お客様からの預り分）","direction":"out","keywords":["ジドウシヤゼイ"],"debit":"預り金","credit":"普通預金","tax":"対象外","evidence":"納付書","cash_category":"家賃・固定費","timing":"出金日","reason":"お客様から預かった税金・登録費用を代わりに納める。会社の費用にはしない","ask_when":"預り金の残高が足りないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-019","name":"クレジットカード利用代金の引落し","direction":"out","keywords":["カード"],"debit":"未払金","credit":"普通預金","tax":"対象外","evidence":"利用明細","cash_category":"家賃・固定費","timing":"引落し日","reason":"カードで払った費用は利用明細から1件ずつ計上し、引落しのときは未払金を消すだけにする","ask_when":"利用明細の合計と引落し額が違うとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-020","name":"仕入先と整備先を兼ねる相手への支払い","direction":"out","keywords":["オートガレージワンガン"],"action":"ask","options":[{"key":"A","label":"車両の仕入れ","use_rule":"R-004"},{"key":"B","label":"修理代","use_rule":"R-006"}],"timing":"担当者の回答のあと","reason":"同じ相手から車両も買い、修理も頼んでいるため、摘要だけでは見分けられない","ask_when":"毎回（担当者に選んでもらう）","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-021","name":"石井さん・Will Rockに関わる支払い","direction":"out","keywords":["ウイルロツク"],"debit":"支払報酬","credit":"普通預金","tax":"課税仕入10%","evidence":"請求書","approver":"ceo","cash_category":"家賃・固定費","timing":"出金日","reason":"承認者である石井さんに関わる支払いは、自分で承認すると統制にならないため、武智さんが承認する","ask_when":"毎回（武智さんの承認に回す）","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-022","name":"グループ内の資金のやりとり（TRS）","direction":"out","keywords":["テイーアールエス"],"debit":"関係会社貸付金","credit":"普通預金","tax":"対象外","evidence":null,"intercompany":true,"cash_category":"グループ内の資金移動","timing":"出金日","reason":"グループ内の取引は、TRS側の記録と金額を一致させ、2社を合算するときに消去する","ask_when":"TRS側の記録と一致しないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-101","name":"車両の販売（信販払い）","source":"erp","debit":"売掛金（信販）","credit":"売上高","tax":"課税売上10%","evidence":null,"timing":"販売日（ERPの計上日）","reason":"ERPの販売データ1件ごとに売上を計上する。期末にまとめて計上しない","ask_when":"車台番号か契約番号が欠けているとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-102","name":"車両の販売（自社割賦）","source":"erp","debit":"割賦売掛金","credit":"売上高","tax":"課税売上10%","evidence":null,"timing":"販売日（ERPの計上日）","reason":"ERPの販売データ1件ごとに売上を計上する。期末にまとめて計上しない","ask_when":"車台番号か契約番号が欠けているとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]},{"id":"R-103","name":"売れた車両の原価の振替","source":"erp","debit":"売上原価","credit":"商品（車両）","tax":"対象外","evidence":null,"timing":"販売日（売上と同じ日）","reason":"売れた車両の仕入原価を、在庫から原価へ移す。車台番号で売上と原価を対応させる","ask_when":"車台番号で仕入原価が特定できないとき","history":[{"date":"2026-12-01","who":"石井さん","why":"新しい体制の開始にあわせて登録"}]}],"checks":[{"id":"C1","name":"残高の照合","how":"期首の残高に入金と出金を1行ずつ足し引きし、銀行明細の残高と比べる","checked":47,"status":"ok","findings":[],"waiting":[],"ok_text":"47行すべて一致（12/7の残高 49,103,330円）"},{"id":"C2","name":"計上漏れ","how":"銀行明細の全行とERPの販売データの全件に、仕訳案か質問がひも付いているかを数える","checked":54,"status":"ok","findings":[],"waiting":[],"ok_text":"銀行明細 47件・販売 7件、すべてひも付いています"},{"id":"C3","name":"二重計上","how":"同じ相手・同じ金額の支払いが7日以内に重なっていないかを比べる","checked":7,"status":"ng","findings":[{"entry_id":"J-0038","text":"12/7 ヒガシセイビコウギヨウ（カ 96,800円：12/2にも同じ相手・同じ金額の支払いがあります。二重払いでないか確認してください"}],"waiting":[],"ok_text":"7件に重なりはありません"},{"id":"C4","name":"証憑との金額の一致","how":"クラウドBoxの証憑の金額と、仕訳の金額を比べる","checked":12,"status":"wait","findings":[],"waiting":[{"entry_id":"J-0013","text":"12/3 ミナトオートオークシヨン（カ 1,848,000円：落札明細がまだ届いていません"},{"entry_id":"J-0026","text":"12/4 ニシジドウシヤバンキン（ユ 143,000円：請求書がまだ届いていません"},{"entry_id":"J-0044","text":"12/7 ニシジドウシヤバンキン（ユ 33,000円：請求書がまだ届いていません"}],"ok_text":"証憑が必要な 12件すべて、金額が一致しています"},{"id":"C5","name":"いつもの金額・回数","how":"ルール台帳に決めた金額の範囲と、月あたりの回数に収まっているかを比べる","checked":2,"status":"ng","findings":[{"entry_id":"J-0045","text":"12/7 ミナトフドウサン（カ　ヤチン 880,000円：金額がいつもの範囲（40万円〜48万円）を外れています"},{"entry_id":"J-0045","text":"12/7 ミナトフドウサン（カ　ヤチン 880,000円：今月すでに同じ種類の支払いがあります（12/1 440,000円）"}],"waiting":[],"ok_text":"2件すべて範囲内です"},{"id":"C6","name":"グループ内取引の一致","how":"リトラスト側の仕訳と、TRS側の記録を、日付と金額で突き合わせる","checked":1,"status":"ok","findings":[],"waiting":[],"ok_text":"1件、TRS側の記録と一致しています（合算のときに消去する対象）"},{"id":"C7","name":"車台番号・契約番号","how":"販売と仕入れの仕訳すべてに、車台番号（販売は契約番号も）が載っているかを数える","checked":17,"status":"wait","findings":[],"waiting":[{"entry_id":"J-0013","text":"12/3 ミナトオートオークシヨン（カ 1,848,000円：落札明細が届きしだい、車台番号を載せます"}],"ok_text":"17件すべてに載っています"},{"id":"C8","name":"自己承認の防止","how":"石井さん・Will Rockに関わる仕訳が、武智さんの承認に回っているかを確かめる","checked":1,"status":"ok","findings":[],"waiting":[],"ok_text":"1件を武智さんの承認に回しました"}],"report":{"facts":["現預金は4,910万円です（12/4比 +507万円）。","承認待ちは27件です（点検を通ったルールどおり 24件／要確認 2件／武智さんの承認 1件）。","要確認：12/7 ヒガシセイビコウギヨウ（カ 96,800円。12/2にも同じ相手・同じ金額の支払いがあります。二重払いでないか確認してください。","要確認：12/7 ミナトフドウサン（カ　ヤチン 880,000円。金額がいつもの範囲（40万円〜48万円）を外れています。今月すでに同じ種類の支払いがあります（12/1 440,000円）。","新しい種類の取引が2種類・4件あります。石井さんの判断が要ります。","担当者に確認中の取引が5件あります（証憑待ち 3件／内容の確認 2件）。","点検は8項目のうち、問題なしが4項目、証憑待ちが2項目、要確認が2項目（「二重計上」「いつもの金額・回数」）です。","資金繰りの見通しでは、2/25〜3/4に残高が警戒ライン（3,000万円）を下回ります（最低 2/26 約1,828万円）。"],"views":["資金の谷は、2月の仕入れ（約3,700万円）が、3/5の融資の実行より先に出ていくことが主な原因とみられます。仕入れの一部を翌月に回すか、融資の実行を早めると、警戒ラインを保てる可能性があります。","ヒガシセイビコウギヨウへの96,800円は、請求書が2枚届いています。別々の作業なら問題ありませんが、請求書の番号を見比べることをおすすめします。","ミナトフドウサン ヤチンの880,000円は、いつもの約2倍です。更新料や2か月分の前払いの可能性があります。"],"text":"【朝のレポート・リトラスト】12/8（火）　※12/7までの分\n\n■ 事実（データにもとづく）\n・現預金は4,910万円です（12/4比 +507万円）。\n・承認待ちは27件です（点検を通ったルールどおり 24件／要確認 2件／武智さんの承認 1件）。\n・要確認：12/7 ヒガシセイビコウギヨウ（カ 96,800円。12/2にも同じ相手・同じ金額の支払いがあります。二重払いでないか確認してください。\n・要確認：12/7 ミナトフドウサン（カ　ヤチン 880,000円。金額がいつもの範囲（40万円〜48万円）を外れています。今月すでに同じ種類の支払いがあります（12/1 440,000円）。\n・新しい種類の取引が2種類・4件あります。石井さんの判断が要ります。\n・担当者に確認中の取引が5件あります（証憑待ち 3件／内容の確認 2件）。\n・点検は8項目のうち、問題なしが4項目、証憑待ちが2項目、要確認が2項目（「二重計上」「いつもの金額・回数」）です。\n・資金繰りの見通しでは、2/25〜3/4に残高が警戒ライン（3,000万円）を下回ります（最低 2/26 約1,828万円）。\n\n■ AIの見立て（判断の参考。事実とは分けています）\n・資金の谷は、2月の仕入れ（約3,700万円）が、3/5の融資の実行より先に出ていくことが主な原因とみられます。仕入れの一部を翌月に回すか、融資の実行を早めると、警戒ラインを保てる可能性があります。\n・ヒガシセイビコウギヨウへの96,800円は、請求書が2枚届いています。別々の作業なら問題ありませんが、請求書の番号を見比べることをおすすめします。\n・ミナトフドウサン ヤチンの880,000円は、いつもの約2倍です。更新料や2か月分の前払いの可能性があります。"},"cash":{"opening":49103330,"opening_date":"2026-12-07","warning_line":30000000,"days":[{"d":"2026-12-08","bal":49103330,"ev":[]},{"d":"2026-12-09","bal":53503330,"ev":[{"n":"信販会社からの入金","a":4400000}]},{"d":"2026-12-10","bal":48368330,"ev":[{"n":"割賦の回収（振込）","a":1065000},{"n":"車両の仕入れ（オークション）","a":-5200000},{"n":"その他の固定費","a":-1000000}]},{"d":"2026-12-11","bal":48368330,"ev":[]},{"d":"2026-12-12","bal":48368330,"ev":[]},{"d":"2026-12-13","bal":48368330,"ev":[]},{"d":"2026-12-14","bal":48368330,"ev":[]},{"d":"2026-12-15","bal":53433330,"ev":[{"n":"割賦の回収（振込）","a":1065000},{"n":"リース会社などへの売却","a":4000000}]},{"d":"2026-12-16","bal":57833330,"ev":[{"n":"信販会社からの入金","a":4400000}]},{"d":"2026-12-17","bal":52633330,"ev":[{"n":"車両の仕入れ（オークション）","a":-5200000}]},{"d":"2026-12-18","bal":52633330,"ev":[]},{"d":"2026-12-19","bal":52633330,"ev":[]},{"d":"2026-12-20","bal":47698330,"ev":[{"n":"割賦の回収（振込）","a":1065000},{"n":"その他の固定費","a":-1000000},{"n":"株式代金の分割払い","a":-5000000}]},{"d":"2026-12-21","bal":47698330,"ev":[]},{"d":"2026-12-22","bal":47698330,"ev":[]},{"d":"2026-12-23","bal":52098330,"ev":[{"n":"信販会社からの入金","a":4400000}]},{"d":"2026-12-24","bal":46898330,"ev":[{"n":"車両の仕入れ（オークション）","a":-5200000}]},{"d":"2026-12-25","bal":41698330,"ev":[{"n":"給与","a":-5200000}]},{"d":"2026-12-26","bal":41698330,"ev":[]},{"d":"2026-12-27","bal":51638330,"ev":[{"n":"割賦の回収（口座振替）","a":9940000}]},{"d":"2026-12-28","bal":51638330,"ev":[]},{"d":"2026-12-29","bal":51638330,"ev":[]},{"d":"2026-12-30","bal":56038330,"ev":[{"n":"信販会社からの入金","a":4400000}]},{"d":"2026-12-31","bal":53238330,"ev":[{"n":"リース会社などへの売却","a":4000000},{"n":"車両の仕入れ（オークション）","a":-5200000},{"n":"社会保険料","a":-1600000}]},{"d":"2027-01-01","bal":52798330,"ev":[{"n":"店舗の家賃","a":-440000}]},{"d":"2027-01-02","bal":52798330,"ev":[]},{"d":"2027-01-03","bal":51110830,"ev":[{"n":"融資の返済（元金・利息）","a":-1687500}]},{"d":"2027-01-04","bal":51110830,"ev":[]},{"d":"2027-01-05","bal":52205830,"ev":[{"n":"割賦の回収（振込）","a":1095000}]},{"d":"2027-01-06","bal":56955830,"ev":[{"n":"信販会社からの入金","a":4750000}]},{"d":"2027-01-07","bal":48705830,"ev":[{"n":"車両の仕入れ（オークション）","a":-8250000}]},{"d":"2027-01-08","bal":48705830,"ev":[]},{"d":"2027-01-09","bal":48705830,"ev":[]},{"d":"2027-01-10","bal":48800830,"ev":[{"n":"割賦の回収（振込）","a":1095000},{"n":"その他の固定費","a":-1000000}]},{"d":"2027-01-11","bal":48800830,"ev":[]},{"d":"2027-01-12","bal":48800830,"ev":[]},{"d":"2027-01-13","bal":53550830,"ev":[{"n":"信販会社からの入金","a":4750000}]},{"d":"2027-01-14","bal":45300830,"ev":[{"n":"車両の仕入れ（オークション）","a":-8250000}]},{"d":"2027-01-15","bal":49395830,"ev":[{"n":"割賦の回収（振込）","a":1095000},{"n":"リース会社などへの売却","a":3000000}]},{"d":"2027-01-16","bal":49395830,"ev":[]},{"d":"2027-01-17","bal":49395830,"ev":[]},{"d":"2027-01-18","bal":49395830,"ev":[]},{"d":"2027-01-19","bal":49395830,"ev":[]},{"d":"2027-01-20","bal":49240830,"ev":[{"n":"割賦の回収（振込）","a":1095000},{"n":"信販会社からの入金","a":4750000},{"n":"その他の固定費","a":-1000000},{"n":"株式代金の分割払い","a":-5000000}]},{"d":"2027-01-21","bal":40990830,"ev":[{"n":"車両の仕入れ（オークション）","a":-8250000}]},{"d":"2027-01-22","bal":40990830,"ev":[]},{"d":"2027-01-23","bal":40990830,"ev":[]},{"d":"2027-01-24","bal":40990830,"ev":[]},{"d":"2027-01-25","bal":35790830,"ev":[{"n":"給与","a":-5200000}]},{"d":"2027-01-26","bal":35790830,"ev":[]},{"d":"2027-01-27","bal":50760830,"ev":[{"n":"割賦の回収（口座振替）","a":10220000},{"n":"信販会社からの入金","a":4750000}]},{"d":"2027-01-28","bal":42510830,"ev":[{"n":"車両の仕入れ（オークション）","a":-8250000}]},{"d":"2027-01-29","bal":42510830,"ev":[]},{"d":"2027-01-30","bal":42510830,"ev":[]},{"d":"2027-01-31","bal":43910830,"ev":[{"n":"リース会社などへの売却","a":3000000},{"n":"社会保険料","a":-1600000}]},{"d":"2027-02-01","bal":43470830,"ev":[{"n":"店舗の家賃","a":-440000}]},{"d":"2027-02-02","bal":43470830,"ev":[]},{"d":"2027-02-03","bal":47033330,"ev":[{"n":"信販会社からの入金","a":5250000},{"n":"融資の返済（元金・利息）","a":-1687500}]},{"d":"2027-02-04","bal":37783330,"ev":[{"n":"車両の仕入れ（オークション）","a":-9250000}]},{"d":"2027-02-05","bal":38908330,"ev":[{"n":"割賦の回収（振込）","a":1125000}]},{"d":"2027-02-06","bal":38908330,"ev":[]},{"d":"2027-02-07","bal":38908330,"ev":[]},{"d":"2027-02-08","bal":38908330,"ev":[]},{"d":"2027-02-09","bal":38908330,"ev":[]},{"d":"2027-02-10","bal":44283330,"ev":[{"n":"割賦の回収（振込）","a":1125000},{"n":"信販会社からの入金","a":5250000},{"n":"その他の固定費","a":-1000000}]},{"d":"2027-02-11","bal":35033330,"ev":[{"n":"車両の仕入れ（オークション）","a":-9250000}]},{"d":"2027-02-12","bal":35033330,"ev":[]},{"d":"2027-02-13","bal":35033330,"ev":[]},{"d":"2027-02-14","bal":35033330,"ev":[]},{"d":"2027-02-15","bal":39158330,"ev":[{"n":"割賦の回収（振込）","a":1125000},{"n":"リース会社などへの売却","a":3000000}]},{"d":"2027-02-16","bal":39158330,"ev":[]},{"d":"2027-02-17","bal":44408330,"ev":[{"n":"信販会社からの入金","a":5250000}]},{"d":"2027-02-18","bal":35158330,"ev":[{"n":"車両の仕入れ（オークション）","a":-9250000}]},{"d":"2027-02-19","bal":35158330,"ev":[]},{"d":"2027-02-20","bal":30283330,"ev":[{"n":"割賦の回収（振込）","a":1125000},{"n":"その他の固定費","a":-1000000},{"n":"株式代金の分割払い","a":-5000000}]},{"d":"2027-02-21","bal":30283330,"ev":[]},{"d":"2027-02-22","bal":30283330,"ev":[]},{"d":"2027-02-23","bal":30283330,"ev":[]},{"d":"2027-02-24","bal":35533330,"ev":[{"n":"信販会社からの入金","a":5250000}]},{"d":"2027-02-25","bal":21083330,"ev":[{"n":"車両の仕入れ（オークション）","a":-9250000},{"n":"給与","a":-5200000}]},{"d":"2027-02-26","bal":18283330,"ev":[{"n":"消費税の中間納付","a":-2800000}]},{"d":"2027-02-27","bal":28783330,"ev":[{"n":"割賦の回収（口座振替）","a":10500000}]},{"d":"2027-02-28","bal":30183330,"ev":[{"n":"リース会社などへの売却","a":3000000},{"n":"社会保険料","a":-1600000}]},{"d":"2027-03-01","bal":29743330,"ev":[{"n":"店舗の家賃","a":-440000}]},{"d":"2027-03-02","bal":29743330,"ev":[]},{"d":"2027-03-03","bal":33455830,"ev":[{"n":"信販会社からの入金","a":5400000},{"n":"融資の返済（元金・利息）","a":-1687500}]},{"d":"2027-03-04","bal":24455830,"ev":[{"n":"車両の仕入れ（オークション）","a":-9000000}]},{"d":"2027-03-05","bal":55618330,"ev":[{"n":"割賦の回収（振込）","a":1162500},{"n":"融資の実行","a":30000000}]},{"d":"2027-03-06","bal":55618330,"ev":[]},{"d":"2027-03-07","bal":55618330,"ev":[]},{"d":"2027-03-08","bal":55618330,"ev":[]},{"d":"2027-03-09","bal":55618330,"ev":[]},{"d":"2027-03-10","bal":61180830,"ev":[{"n":"割賦の回収（振込）","a":1162500},{"n":"信販会社からの入金","a":5400000},{"n":"その他の固定費","a":-1000000}]},{"d":"2027-03-11","bal":52180830,"ev":[{"n":"車両の仕入れ（オークション）","a":-9000000}]},{"d":"2027-03-12","bal":52180830,"ev":[]},{"d":"2027-03-13","bal":52180830,"ev":[]},{"d":"2027-03-14","bal":52180830,"ev":[]},{"d":"2027-03-15","bal":59343330,"ev":[{"n":"割賦の回収（振込）","a":1162500},{"n":"リース会社などへの売却","a":6000000}]},{"d":"2027-03-16","bal":59343330,"ev":[]},{"d":"2027-03-17","bal":64743330,"ev":[{"n":"信販会社からの入金","a":5400000}]},{"d":"2027-03-18","bal":55743330,"ev":[{"n":"車両の仕入れ（オークション）","a":-9000000}]},{"d":"2027-03-19","bal":55743330,"ev":[]},{"d":"2027-03-20","bal":50905830,"ev":[{"n":"割賦の回収（振込）","a":1162500},{"n":"その他の固定費","a":-1000000},{"n":"株式代金の分割払い","a":-5000000}]},{"d":"2027-03-21","bal":50905830,"ev":[]},{"d":"2027-03-22","bal":50905830,"ev":[]},{"d":"2027-03-23","bal":50905830,"ev":[]},{"d":"2027-03-24","bal":56305830,"ev":[{"n":"信販会社からの入金","a":5400000}]},{"d":"2027-03-25","bal":42105830,"ev":[{"n":"車両の仕入れ（オークション）","a":-9000000},{"n":"給与","a":-5200000}]},{"d":"2027-03-26","bal":42105830,"ev":[]},{"d":"2027-03-27","bal":52955830,"ev":[{"n":"割賦の回収（口座振替）","a":10850000}]},{"d":"2027-03-28","bal":52955830,"ev":[]},{"d":"2027-03-29","bal":52955830,"ev":[]},{"d":"2027-03-30","bal":52955830,"ev":[]},{"d":"2027-03-31","bal":62755830,"ev":[{"n":"信販会社からの入金","a":5400000},{"n":"リース会社などへの売却","a":6000000},{"n":"社会保険料","a":-1600000}]},{"d":"2027-04-01","bal":56315830,"ev":[{"n":"車両の仕入れ（オークション）","a":-6000000},{"n":"店舗の家賃","a":-440000}]},{"d":"2027-04-02","bal":56315830,"ev":[]},{"d":"2027-04-03","bal":53628330,"ev":[{"n":"融資の返済（元金・利息）","a":-2687500}]},{"d":"2027-04-04","bal":53628330,"ev":[]},{"d":"2027-04-05","bal":54820830,"ev":[{"n":"割賦の回収（振込）","a":1192500}]},{"d":"2027-04-06","bal":54820830,"ev":[]},{"d":"2027-04-07","bal":60570830,"ev":[{"n":"信販会社からの入金","a":5750000}]},{"d":"2027-04-08","bal":54570830,"ev":[{"n":"車両の仕入れ（オークション）","a":-6000000}]},{"d":"2027-04-09","bal":54570830,"ev":[]},{"d":"2027-04-10","bal":54763330,"ev":[{"n":"割賦の回収（振込）","a":1192500},{"n":"その他の固定費","a":-1000000}]},{"d":"2027-04-11","bal":54763330,"ev":[]},{"d":"2027-04-12","bal":54763330,"ev":[]},{"d":"2027-04-13","bal":54763330,"ev":[]},{"d":"2027-04-14","bal":60513330,"ev":[{"n":"信販会社からの入金","a":5750000}]},{"d":"2027-04-15","bal":59705830,"ev":[{"n":"割賦の回収（振込）","a":1192500},{"n":"リース会社などへの売却","a":4000000},{"n":"車両の仕入れ（オークション）","a":-6000000}]},{"d":"2027-04-16","bal":59705830,"ev":[]},{"d":"2027-04-17","bal":59705830,"ev":[]},{"d":"2027-04-18","bal":59705830,"ev":[]},{"d":"2027-04-19","bal":59705830,"ev":[]},{"d":"2027-04-20","bal":54898330,"ev":[{"n":"割賦の回収（振込）","a":1192500},{"n":"その他の固定費","a":-1000000},{"n":"株式代金の分割払い","a":-5000000}]},{"d":"2027-04-21","bal":60648330,"ev":[{"n":"信販会社からの入金","a":5750000}]},{"d":"2027-04-22","bal":54648330,"ev":[{"n":"車両の仕入れ（オークション）","a":-6000000}]},{"d":"2027-04-23","bal":54648330,"ev":[]},{"d":"2027-04-24","bal":54648330,"ev":[]},{"d":"2027-04-25","bal":49448330,"ev":[{"n":"給与","a":-5200000}]},{"d":"2027-04-26","bal":49448330,"ev":[]},{"d":"2027-04-27","bal":60578330,"ev":[{"n":"割賦の回収（口座振替）","a":11130000}]},{"d":"2027-04-28","bal":66328330,"ev":[{"n":"信販会社からの入金","a":5750000}]},{"d":"2027-04-29","bal":60328330,"ev":[{"n":"車両の仕入れ（オークション）","a":-6000000}]},{"d":"2027-04-30","bal":62728330,"ev":[{"n":"リース会社などへの売却","a":4000000},{"n":"社会保険料","a":-1600000}]},{"d":"2027-05-01","bal":62288330,"ev":[{"n":"店舗の家賃","a":-440000}]},{"d":"2027-05-02","bal":62288330,"ev":[]},{"d":"2027-05-03","bal":59600830,"ev":[{"n":"融資の返済（元金・利息）","a":-2687500}]},{"d":"2027-05-04","bal":59600830,"ev":[]},{"d":"2027-05-05","bal":66323330,"ev":[{"n":"割賦の回収（振込）","a":1222500},{"n":"信販会社からの入金","a":5500000}]},{"d":"2027-05-06","bal":59073330,"ev":[{"n":"車両の仕入れ（オークション）","a":-7250000}]},{"d":"2027-05-07","bal":59073330,"ev":[]},{"d":"2027-05-08","bal":59073330,"ev":[]},{"d":"2027-05-09","bal":59073330,"ev":[]},{"d":"2027-05-10","bal":59295830,"ev":[{"n":"割賦の回収（振込）","a":1222500},{"n":"その他の固定費","a":-1000000}]},{"d":"2027-05-11","bal":59295830,"ev":[]},{"d":"2027-05-12","bal":64795830,"ev":[{"n":"信販会社からの入金","a":5500000}]},{"d":"2027-05-13","bal":57545830,"ev":[{"n":"車両の仕入れ（オークション）","a":-7250000}]},{"d":"2027-05-14","bal":57545830,"ev":[]},{"d":"2027-05-15","bal":62768330,"ev":[{"n":"割賦の回収（振込）","a":1222500},{"n":"リース会社などへの売却","a":4000000}]},{"d":"2027-05-16","bal":62768330,"ev":[]},{"d":"2027-05-17","bal":62768330,"ev":[]},{"d":"2027-05-18","bal":62768330,"ev":[]},{"d":"2027-05-19","bal":68268330,"ev":[{"n":"信販会社からの入金","a":5500000}]},{"d":"2027-05-20","bal":56240830,"ev":[{"n":"割賦の回収（振込）","a":1222500},{"n":"車両の仕入れ（オークション）","a":-7250000},{"n":"その他の固定費","a":-1000000},{"n":"株式代金の分割払い","a":-5000000}]},{"d":"2027-05-21","bal":56240830,"ev":[]},{"d":"2027-05-22","bal":56240830,"ev":[]},{"d":"2027-05-23","bal":56240830,"ev":[]},{"d":"2027-05-24","bal":56240830,"ev":[]},{"d":"2027-05-25","bal":51040830,"ev":[{"n":"給与","a":-5200000}]},{"d":"2027-05-26","bal":56540830,"ev":[{"n":"信販会社からの入金","a":5500000}]},{"d":"2027-05-27","bal":60700830,"ev":[{"n":"割賦の回収（口座振替）","a":11410000},{"n":"車両の仕入れ（オークション）","a":-7250000}]},{"d":"2027-05-28","bal":60700830,"ev":[]},{"d":"2027-05-29","bal":60700830,"ev":[]},{"d":"2027-05-30","bal":60700830,"ev":[]},{"d":"2027-05-31","bal":63100830,"ev":[{"n":"リース会社などへの売却","a":4000000},{"n":"社会保険料","a":-1600000}]}],"week_days":90,"weeks":[{"label":"12/7週","from":"2026-12-08","to":"2026-12-13","inflow":5465000,"outflow":6200000,"net":-735000,"end_balance":48368330,"min_balance":48368330,"min_date":"2026-12-10","below":false},{"label":"12/14週","from":"2026-12-14","to":"2026-12-20","inflow":10530000,"outflow":11200000,"net":-670000,"end_balance":47698330,"min_balance":47698330,"min_date":"2026-12-20","below":false},{"label":"12/21週","from":"2026-12-21","to":"2026-12-27","inflow":14340000,"outflow":10400000,"net":3940000,"end_balance":51638330,"min_balance":41698330,"min_date":"2026-12-25","below":false},{"label":"12/28週","from":"2026-12-28","to":"2027-01-03","inflow":8400000,"outflow":8927500,"net":-527500,"end_balance":51110830,"min_balance":51110830,"min_date":"2027-01-03","below":false},{"label":"1/4週","from":"2027-01-04","to":"2027-01-10","inflow":6940000,"outflow":9250000,"net":-2310000,"end_balance":48800830,"min_balance":48705830,"min_date":"2027-01-07","below":false},{"label":"1/11週","from":"2027-01-11","to":"2027-01-17","inflow":8845000,"outflow":8250000,"net":595000,"end_balance":49395830,"min_balance":45300830,"min_date":"2027-01-14","below":false},{"label":"1/18週","from":"2027-01-18","to":"2027-01-24","inflow":5845000,"outflow":14250000,"net":-8405000,"end_balance":40990830,"min_balance":40990830,"min_date":"2027-01-21","below":false},{"label":"1/25週","from":"2027-01-25","to":"2027-01-31","inflow":17970000,"outflow":15050000,"net":2920000,"end_balance":43910830,"min_balance":35790830,"min_date":"2027-01-25","below":false},{"label":"2/1週","from":"2027-02-01","to":"2027-02-07","inflow":6375000,"outflow":11377500,"net":-5002500,"end_balance":38908330,"min_balance":37783330,"min_date":"2027-02-04","below":false},{"label":"2/8週","from":"2027-02-08","to":"2027-02-14","inflow":6375000,"outflow":10250000,"net":-3875000,"end_balance":35033330,"min_balance":35033330,"min_date":"2027-02-11","below":false},{"label":"2/15週","from":"2027-02-15","to":"2027-02-21","inflow":10500000,"outflow":15250000,"net":-4750000,"end_balance":30283330,"min_balance":30283330,"min_date":"2027-02-20","below":false},{"label":"2/22週","from":"2027-02-22","to":"2027-02-28","inflow":18750000,"outflow":18850000,"net":-100000,"end_balance":30183330,"min_balance":18283330,"min_date":"2027-02-26","below":true},{"label":"3/1週","from":"2027-03-01","to":"2027-03-07","inflow":36562500,"outflow":11127500,"net":25435000,"end_balance":55618330,"min_balance":24455830,"min_date":"2027-03-04","below":true}],"months":[{"label":"12月（8日〜）","from":"2026-12-08","to":"2026-12-31","inflow":38735000,"outflow":34600000,"net":4135000,"end_balance":53238330,"min_balance":41698330,"min_date":"2026-12-25","below":false,"short":"12月"},{"label":"1月","from":"2027-01-01","to":"2027-01-31","inflow":39600000,"outflow":48927500,"net":-9327500,"end_balance":43910830,"min_balance":35790830,"min_date":"2027-01-25","below":false,"short":"1月"},{"label":"2月","from":"2027-02-01","to":"2027-02-28","inflow":42000000,"outflow":55727500,"net":-13727500,"end_balance":30183330,"min_balance":18283330,"min_date":"2027-02-26","below":true,"short":"2月"},{"label":"3月","from":"2027-03-01","to":"2027-03-31","inflow":84500000,"outflow":51927500,"net":32572500,"end_balance":62755830,"min_balance":24455830,"min_date":"2027-03-04","below":true,"short":"3月"},{"label":"4月","from":"2027-04-01","to":"2027-04-30","inflow":46900000,"outflow":46927500,"net":-27500,"end_balance":62728330,"min_balance":49448330,"min_date":"2027-04-25","below":false,"short":"4月"},{"label":"5月","from":"2027-05-01","to":"2027-05-31","inflow":46300000,"outflow":45927500,"net":372500,"end_balance":63100830,"min_balance":51040830,"min_date":"2027-05-25","below":false,"short":"5月"}],"items":{"in":[{"name":"割賦の回収","values":[13135000,14600000,15000000,15500000,15900000,16300000]},{"name":"信販会社からの入金","values":[17600000,19000000,21000000,27000000,23000000,22000000]},{"name":"出口（リース会社など）への売却","values":[8000000,6000000,6000000,12000000,8000000,8000000]},{"name":"融資の実行","values":[0,0,0,30000000,0,0]}],"out":[{"name":"車両の仕入れ","values":[20800000,33000000,37000000,36000000,30000000,29000000]},{"name":"人件費","values":[6800000,6800000,6800000,6800000,6800000,6800000]},{"name":"家賃・固定費","values":[2000000,2440000,2440000,2440000,2440000,2440000]},{"name":"融資の返済","values":[0,1687500,1687500,1687500,2687500,2687500]},{"name":"株式代金の分割払い","values":[5000000,5000000,5000000,5000000,5000000,5000000]},{"name":"税金","values":[0,0,2800000,0,0,0]}]},"alerts":[{"from":"2027-02-25","to":"2027-03-04","min":18283330,"min_date":"2027-02-26"}],"sources":[{"name":"信販会社からの入金","source":"ERPの販売データと直近の入金ペース"},{"name":"割賦の回収","source":"ERPの回収予定"},{"name":"車両の仕入れ","source":"月1回の確認（武智さん・江原さん）"},{"name":"家賃・固定費","source":"固定費"},{"name":"出口（リース会社など）への売却","source":"月1回の確認（武智さん・江原さん）"},{"name":"株式代金の分割払い","source":"契約"},{"name":"人件費","source":"固定費"},{"name":"融資の返済","source":"返済予定表"},{"name":"税金","source":"納付予定"},{"name":"融資の実行","source":"融資の予定"}]},"vs_actual":[{"kind":"入金","name":"割賦の回収","forecast":4300000,"actual":4425000,"diff":125000},{"kind":"入金","name":"信販会社からの入金","forecast":11000000,"actual":11770000,"diff":770000},{"kind":"入金","name":"出口（リース会社など）への売却","forecast":6500000,"actual":9185000,"diff":2685000},{"kind":"出金","name":"車両の仕入れ","forecast":9000000,"actual":8228000,"diff":-772000},{"kind":"出金","name":"家賃・固定費","forecast":1600000,"actual":3145470,"diff":1545470},{"kind":"出金","name":"融資の返済","forecast":1687500,"actual":1687500,"diff":0},{"kind":"出金","name":"グループ内の資金移動（見込みになかった項目）","forecast":0,"actual":1100000,"diff":1100000},{"kind":"入金","name":"まだ分類していない取引（質問中）","forecast":0,"actual":274300,"diff":274300},{"kind":"出金","name":"まだ分類していない取引（質問中）","forecast":0,"actual":440000,"diff":440000}],"dash":{"cash":49103330,"cash_date":"2026-12-07","cash_prev":44031300,"cash_prev_date":"2026-12-04","sales":13200000,"margin":3140000,"sold":7,"stock":38,"receivable":286400000,"overdue_count":4,"overdue_amount":612000,"erp_as_of":"2026-12-07","auto_total":54,"auto_done":48,"fc_in_gap":18,"fc_out_gap":19},"vehicles":[{"chassis":"SMP-0101","model":"軽自動車（サンプルA）","contract":"K-2612-001","bought_on":null,"sold_on":"2026-12-01","cost":980000,"price":1320000,"margin":340000,"state":"販売済（信販の入金待ち）","entries":2},{"chassis":"SMP-0102","model":"ミニバン（サンプルB）","contract":"K-2612-002","bought_on":null,"sold_on":"2026-12-02","cost":1790000,"price":2310000,"margin":520000,"state":"販売済（信販の入金待ち）","entries":2},{"chassis":"SMP-0103","model":"コンパクトカー（サンプルC）","contract":"K-2612-003","bought_on":null,"sold_on":"2026-12-03","cost":720000,"price":990000,"margin":270000,"state":"販売済（割賦で回収中）","entries":2},{"chassis":"SMP-0104","model":"SUV（サンプルD）","contract":"K-2612-004","bought_on":null,"sold_on":"2026-12-04","cost":2120000,"price":2750000,"margin":630000,"state":"販売済（信販の入金待ち）","entries":2},{"chassis":"SMP-0105","model":"軽自動車（サンプルE）","contract":"K-2612-005","bought_on":null,"sold_on":"2026-12-05","cost":810000,"price":1100000,"margin":290000,"state":"販売済（割賦で回収中）","entries":2},{"chassis":"SMP-0106","model":"セダン（サンプルF）","contract":"K-2612-006","bought_on":null,"sold_on":"2026-12-06","cost":1240000,"price":1650000,"margin":410000,"state":"販売済（信販の入金待ち）","entries":2},{"chassis":"SMP-0107","model":"ミニバン（サンプルG）","contract":"K-2612-007","bought_on":null,"sold_on":"2026-12-07","cost":2400000,"price":3080000,"margin":680000,"state":"販売済（信販の入金待ち）","entries":2},{"chassis":"SMP-0201","model":"オークションで仕入れた車両","contract":null,"bought_on":"2026-12-01","sold_on":null,"cost":2970000,"price":null,"margin":null,"state":"在庫","entry_id":"J-0005","entries":1},{"chassis":null,"model":"オークションで仕入れた車両","contract":null,"bought_on":"2026-12-03","sold_on":null,"cost":1848000,"price":null,"margin":null,"state":"在庫（落札明細待ち）","entry_id":"J-0013","entries":1},{"chassis":"SMP-0203","model":"オークションで仕入れた車両","contract":null,"bought_on":"2026-12-07","sold_on":null,"cost":3410000,"price":null,"margin":null,"state":"在庫","entry_id":"J-0033","entries":1}]}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById('data').textContent);
+const M = D.meta;
+const X = D.dash;
+const WHO = {approver: M.approver, ceo: M.ceo};
+const ACC_TYPE = Object.fromEntries(D.accounts.map(a => [a.name, a.type]));
+const DOW = '日月火水木金土';
+const cloneEntry = e => ({...e, flags: [...e.flags], tags: [...e.tags], evidence: {...e.evidence}});
+let S;
+function fresh(){
+  S = {
+    tab: S ? S.tab : 'home', viewer: S ? S.viewer : 'approver',
+    entries: D.entries.map(cloneEntry),
+    questions: D.questions.map(q => ({...q, state: 'open', chosen: null})),
+    rules: D.rules.map(r => ({...r, history: [...r.history]})),
+    proposals: [], log: [], open: new Set(), cashScope: 'week', tbScope: 'approved', bankFilter: 'all'
+  };
+}
+
+/* ---------- 小道具 */
+function fill(el, attrs, kids){
+  if (attrs) for (const [k, v] of Object.entries(attrs)){
+    if (v == null || v === false) continue;
+    if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)){
+    if (kid == null || kid === false || kid === '') continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const h = (tag, attrs, ...kids) => fill(document.createElement(tag), attrs, kids);
+const sv = (tag, attrs, ...kids) => fill(document.createElementNS('http://www.w3.org/2000/svg', tag), attrs, kids);
+const th = t => h('th', null, t);
+const thn = t => h('th', {class: 'num'}, t);
+const yen = n => n.toLocaleString('ja-JP') + '円';
+const man = n => Math.round(n / 10000).toLocaleString('ja-JP') + '万円';
+const signedMan = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + man(Math.abs(n));
+const signedYen = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP') + '円';
+const signedPct = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n) + '%';
+function oku(n){
+  const m = Math.round(n / 10000), o = Math.floor(m / 10000), r = m % 10000;
+  return o ? `${o}億${r ? r.toLocaleString('ja-JP') + '万' : ''}円` : `${m.toLocaleString('ja-JP')}万円`;
+}
+const md = iso => { const p = iso.split('-'); return `${+p[1]}/${+p[2]}`; };
+const dow = iso => DOW[new Date(iso + 'T00:00:00').getDay()];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const nowHM = () => { const t = new Date(); return `${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
+const ruleOf = id => S.rules.find(r => r.id === id) || {id, name: id};
+const sortedRules = () => [...S.rules].sort((a, b) => a.id < b.id ? -1 : 1);
+const sum = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+const viewerName = () => WHO[S.viewer];
+const can = e => e.approver === S.viewer;
+const bankDesc = e => { const b = e.source === 'bank' && D.bank.find(x => x.id === e.source_id); return b ? b.desc : e.memo; };
+const extraTags = e => e.tags.filter(t => !/^R-\d/.test(t));
+
+const STATUS = {
+  approved: ['ok', '✓', '記帳済'], pending: ['wait', '•', '承認待ち'], exception: ['alert', '!', '要確認'],
+  hold: ['hold', '…', '証憑待ち'], returned: ['back', '↩', '差し戻し'], asking: ['ask', '?', '質問中'],
+  escalated: ['ask', '?', '確認中'], proposal: ['wait', '•', 'ルール案の承認待ち']
+};
+const CHECK = {ok: ['approved', '問題なし'], ng: ['exception', '要確認'], wait: ['hold', '証憑待ちあり']};
+function chip(status, label){
+  const [cls, icon, text] = STATUS[status];
+  return h('span', {class: 'chip ' + cls}, h('i', {'aria-hidden': 'true'}, icon), label || text);
+}
+const tag = t => h('span', {class: 'tag'}, t);
+function counts(){
+  const live = S.entries.filter(e => e.status === 'pending' || e.status === 'exception');
+  const by = s => S.entries.filter(e => e.status === s).length;
+  const openQ = S.questions.filter(q => q.state === 'open');
+  return {
+    pend: live.filter(e => e.status === 'pending' && e.approver === 'approver').length,
+    exc: live.filter(e => e.status === 'exception').length,
+    ceo: live.filter(e => e.approver === 'ceo').length,
+    waiting: live.length, mine: live.filter(can).length,
+    hold: by('hold'), approved: by('approved'), returned: by('returned'),
+    openQ: openQ.length, qStaff: openQ.filter(q => q.to === 'staff').length, qApprover: openQ.filter(q => q.to === 'approver').length,
+    newKinds: openQ.filter(q => q.kind === 'new_kind').length,
+    props: S.proposals.filter(p => p.state === 'open').length
+  };
+}
+function bankStatus(b){
+  const e = S.entries.find(x => x.source === 'bank' && x.source_id === b.id);
+  if (e) return e.status;
+  const q = S.questions.find(x => x.bank_ids.includes(b.id));
+  if (q && q.state === 'escalated') return 'escalated';
+  return q && q.state === 'answered' ? 'proposal' : 'asking';
+}
+function liveChecks(){
+  return D.checks.map(c => {
+    let waiting = c.waiting;
+    if (c.id === 'C4') waiting = S.entries.filter(e => e.evidence.required && !e.evidence.file)
+      .map(e => ({text: `${md(e.date)} ${bankDesc(e)} ${yen(e.amount)}：${e.evidence.required}がまだ届いていません`}));
+    if (c.id === 'C7') waiting = S.entries.filter(e => ruleOf(e.rule_id).needs_chassis && !e.chassis)
+      .map(e => ({text: `${md(e.date)} ${bankDesc(e)} ${yen(e.amount)}：落札明細が届きしだい、車台番号を載せます`}));
+    return {...c, waiting, status: c.findings.length ? 'ng' : waiting.length ? 'wait' : 'ok'};
+  });
+}
+function seg(options, current, onPick, label){
+  return h('div', {class: 'seg', role: 'group', 'aria-label': label},
+    options.map(([key, text]) => h('button', {type: 'button', 'aria-pressed': String(key === current), on: {click: () => onPick(key)}}, text)));
+}
+function go(tab){ S.tab = tab; render(); window.scrollTo({top: 0}); }
+function toggle(key){ S.open.has(key) ? S.open.delete(key) : S.open.add(key); render(); }
+function logAdd(who, text){ S.log.unshift({t: nowHM(), who, text}); }
+function entryTable(list, withStatus){
+  const car = list.some(e => e.chassis || e.contract);
+  return h('div', {class: 'scroll'}, h('table', null,
+    h('thead', null, h('tr', null, ['日付', '摘要', '借方', '貸方'].map(th), thn('金額'), th('税区分'),
+      car && th('車台番号／契約番号'), th(`証憑（${M.evidence_box}）`), withStatus && th('状態'))),
+    h('tbody', null, list.map(e => h('tr', null,
+      h('td', {class: 'num'}, md(e.date)), h('td', null, e.memo), h('td', null, e.debit), h('td', null, e.credit),
+      h('td', {class: 'num'}, yen(e.amount)), h('td', null, e.tax),
+      car && h('td', {class: 'nw'}, [e.chassis, e.contract].filter(Boolean).join('／') || '—'),
+      h('td', null, e.evidence.required ? (e.evidence.file || `未受領（${e.evidence.required}）`) : '不要'),
+      withStatus && h('td', null, chip(e.status)))))));
+}
+
+/* ---------- 操作 */
+function approveList(list, text){
+  list = list.filter(can);
+  if (!list.length) return;
+  list.forEach(e => { e.status = 'approved'; e.approved_on = 'today'; });
+  logAdd(viewerName(), text);
+  render();
+}
+function approveAll(){
+  const list = S.entries.filter(e => e.status === 'pending' && e.approver === 'approver');
+  approveList(list, `点検を通ったルールどおりの取引 ${list.length}件をまとめて承認（計 ${yen(sum(list, e => e.amount))}）`);
+}
+function approveRule(rid){
+  const list = S.entries.filter(e => e.status === 'pending' && e.approver === 'approver' && e.rule_id === rid);
+  approveList(list, `タグ ${rid}「${ruleOf(rid).name}」${list.length}件をまとめて承認`);
+}
+function approveOne(e){ approveList([e], `${md(e.date)} ${e.memo} ${yen(e.amount)} を個別に確認して承認`); }
+function returnOne(e){
+  if (!can(e)) return;
+  e.status = 'returned';
+  logAdd(viewerName(), `${md(e.date)} ${e.memo} ${yen(e.amount)} を差し戻し（Claude Codeが担当者に確認）`);
+  render();
+}
+function evidenceQuestion(e){
+  const kind = e.evidence.required;
+  return {
+    id: `Q-${String(S.questions.length + 1).padStart(2, '0')}`, kind: 'evidence', to: 'staff', to_name: M.staff,
+    bank_ids: [e.source_id], state: 'open', chosen: null, fresh: true,
+    text: `${md(e.date)}の${yen(e.amount)}の出金（${bankDesc(e)}）の${kind}をください。`,
+    options: [{key: '送る', label: `${kind}を送る`, release_entry: e.id, reply: `${kind}を送りました`,
+      chassis: ruleOf(e.rule_id).needs_chassis ? 'SMP-0204' : null,
+      followup: `受け取りました。${M.evidence_box}の証憑を仕訳にひも付け、点検のうえ承認待ちに入れました。`}]
+  };
+}
+function answer(q, o){
+  q.state = o.escalate ? 'escalated' : 'answered';
+  q.chosen = o.key;
+  if (o.proposal) S.proposals.push({id: o.proposal.rule.id, rule: o.proposal.rule, entries: o.proposal.entries,
+    impact: o.proposal.impact, q: q.id, choice: o.reply, state: 'open'});
+  if (o.entries) o.entries.forEach(src => {
+    const e = cloneEntry(src);
+    S.entries.push(e);
+    if (e.evidence.required && !e.evidence.file){ e.status = 'hold'; S.questions.push(evidenceQuestion(e)); }
+  });
+  if (o.release_entry){
+    const e = S.entries.find(x => x.id === o.release_entry);
+    if (e){ e.status = 'pending'; e.evidence.file = '受領済み'; if (o.chassis) e.chassis = o.chassis; }
+  }
+  logAdd(q.to_name, `${q.id} に回答「${o.reply}」`);
+  render();
+}
+function approveProposal(p){
+  if (S.viewer !== 'approver') return;
+  p.state = 'approved';
+  S.rules.push({...p.rule, isNew: true, history: [{date: M.as_of, who: M.approver, why: `${p.q}の判断（${p.choice}）をもとに登録`}]});
+  p.entries.forEach(src => S.entries.push(cloneEntry(src)));
+  logAdd(M.approver, `ルール案 ${p.id}「${p.rule.name}」を承認して台帳に登録（仕訳案 ${p.entries.length}件を承認待ちへ）`);
+  render();
+}
+function withdrawProposal(p){
+  if (S.viewer !== 'approver') return;
+  p.state = 'withdrawn';
+  const q = S.questions.find(x => x.id === p.q);
+  if (q){ q.state = 'open'; q.chosen = null; }
+  logAdd(M.approver, `ルール案 ${p.id}「${p.rule.name}」を取り下げ（${p.q}を回答待ちに戻す）`);
+  render();
+}
+
+/* ---------- 経営ダッシュボード */
+function tile(label, badge, value, unit, sub){
+  return h('div', {class: 'card kpi'},
+    h('div', {class: 'label'}, h('span', null, label), badge),
+    h('div', {class: 'value'}, value, unit && h('small', null, unit)),
+    h('div', {class: 'sub'}, sub));
+}
+const provisional = () => h('span', {class: 'pill'}, '暫定');
+const confirmed = () => h('span', {class: 'pill solid'}, '確定');
+function viewHome(){
+  const c = counts(), a = D.cash.alerts[0], cks = liveChecks();
+  const booked = S.entries.filter(e => e.status === 'approved' && e.source === 'erp');
+  const salesBooked = sum(booked.filter(e => e.credit === '売上高'), e => e.amount);
+  const asking = sum(S.questions.filter(q => q.kind !== 'evidence' && !(q.state === 'answered' && !S.proposals.some(p => p.q === q.id && p.state === 'open'))), q => q.bank_ids.length);
+  const todo = S.viewer === 'ceo' ? [
+    [c.ceo, `${M.approver}・Will Rockに関わる取引 ${c.ceo}件を承認する`, `${M.approver}・Will Rockに関わる取引の承認`, 'approve']
+  ] : [
+    [c.exc, `要確認の取引 ${c.exc}件を個別に見る`, '要確認の取引', 'approve'],
+    [c.pend, `点検を通った取引 ${c.pend}件をまとめて承認する`, '点検を通った取引の承認', 'approve'],
+    [c.newKinds, `新しい種類の取引 ${c.newKinds}種類の処理を決める`, '新しい種類の取引の処理', 'ask'],
+    S.proposals.length ? [c.props, `ルールの案 ${c.props}件を確かめて登録する`, 'ルールの案の登録', 'rules'] : null
+  ].filter(Boolean);
+  const step = (k, title, sub) => h('div', {class: 'step'}, h('span', {class: 'k'}, k), h('b', null, title), h('span', null, sub));
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'}, h('div', null, h('h2', null, '経営ダッシュボード'),
+      h('p', null, 'ERPと会計のデータから、決まった計算で出した数字だけを並べています。AIの推測は入れていません。締めの前の数字には「暫定」と付けます。'))),
+    h('section', {class: 'kpis'},
+      tile('現預金', confirmed(), man(X.cash).replace('万円', ''), '万円', `${md(X.cash_prev_date)}比 ${signedMan(X.cash - X.cash_prev)}（${md(X.cash_date)}の銀行残高）`),
+      tile('当月の売上', provisional(), man(X.sales).replace('万円', ''), '万円', `粗利 ${man(X.margin)}（暫定）／うち記帳済の売上 ${man(salesBooked)}`),
+      tile('当月の販売台数', null, X.sold, '台', `在庫 ${X.stock}台（${md(X.erp_as_of)}時点・ERP）`),
+      tile('債権残高', null, oku(X.receivable), null, `延滞 ${X.overdue_count}件・${man(X.overdue_amount)}（${md(X.erp_as_of)}時点・ERP）`)),
+    h('div', {class: 'cols'},
+      h('section', {class: 'card'},
+        h('h2', null, '朝のレポート'),
+        h('p', {class: 'lead'}, '毎朝4時に、Slackへ1本だけ届きます。データにもとづく事実と、AIの見立てを分けて書きます。変化のない日は数行で終わります。'),
+        h('div', {class: 'chat-h'}, h('b', null, M.channel)),
+        h('div', {class: 'msg'}, h('div', {class: 'ava', 'aria-hidden': 'true'}, 'C'),
+          h('div', {class: 'rep'}, h('div', {class: 'who'}, 'Claude Code', h('span', null, `${md(M.as_of)} 4:00　${md(M.period_to)}までの分`)),
+            h('h3', null, '事実（データにもとづく）'),
+            h('ul', null, D.report.facts.map(t => h('li', null, t))),
+            D.report.views.length ? h('div', {class: 'views'}, h('h3', null, 'AIの見立て（判断の参考。事実とは分けています）'),
+              h('ul', null, D.report.views.map(t => h('li', null, t)))) : null)),
+        h('p', {class: 'note-s', style: 'margin-top:10px'}, '※この試作では「AIの見立て」は用意した文章です。本番では、Claude Codeがその日のデータから書きます。')),
+      h('div', {class: 'stack'},
+        h('section', {class: 'card'},
+          h('h2', null, `承認待ち ${c.waiting}件`),
+          h('p', {class: 'lead'}, `今日やること（${viewerName()}）`),
+          h('ul', {class: 'todo'}, todo.map(([n, text, doneText, tab]) => h('li', null,
+            n ? h('span', null, text) : h('span', {class: 'done'}, doneText),
+            n ? h('button', {class: 'btn sm', type: 'button', on: {click: () => go(tab)}}, '開く') : chip('approved', '済み')))),
+          S.viewer === 'ceo' ? h('p', {class: 'note-s', style: 'margin-top:8px'}, `そのほかの承認は${M.approver}が行います。${M.ceo}は、すべての画面を見られます。`) : null),
+        h('section', {class: 'card'},
+          h('h2', null, '資金の見通し（向こう6か月）'),
+          a ? h('p', {class: 'lead'}, chip('exception', '警戒'), ` ${md(a.from)}〜${md(a.to)}に警戒ライン（${man(D.cash.warning_line)}）を下回る見込みです。`)
+            : h('p', {class: 'lead'}, chip('approved', '問題なし'), ' 警戒ラインを下回る見込みはありません。'),
+          h('div', {class: 'chart', id: 'ch-mini'}),
+          h('p', {style: 'margin-top:8px'}, h('button', {class: 'btn link', type: 'button', on: {click: () => go('cash')}}, '資金繰りを開く'))))),
+    h('section', {class: 'card'},
+      h('h2', null, '仕訳から記帳までの流れ'),
+      h('p', {class: 'lead'}, '仕訳を作る役と、点検する役を分けています。承認がない仕訳は記帳されません。'),
+      h('div', {class: 'flow'},
+        step('1　届く', `銀行明細 ${D.bank.length}件・販売 ${D.sales_count}件`, `${md(M.period_from)}〜${md(M.period_to)}の分`),
+        step('2　Claude Codeが作る', `仕訳案 ${S.entries.length}件`, `質問中の取引 ${asking}件`),
+        step('3　別の処理が点検する', `${cks.length}項目（決まった計算）`, `要確認 ${c.exc}件・証憑待ち ${c.hold}件`),
+        step('4　承認する', `${M.approver} ${c.pend + c.exc}件`, `${M.ceo} ${c.ceo}件（${M.approver}に関わる取引）`),
+        step('5　記帳・月次の締め', `記帳済 ${c.approved}件`, '誰がいつ承認したかが残る')),
+      h('p', {class: 'note-s'}, `判断のもとは会計ルール台帳（${S.rules.length}件）です。${M.ceo}は、この画面のすべてをいつでも見られます。`)),
+    h('section', {class: 'card'},
+      h('h2', null, '効果の測り方'),
+      h('p', {class: 'lead'}, '始める前と後を、同じ4つの数字で比べます。'),
+      h('div', {class: 'scroll'}, h('table', null,
+        h('thead', null, h('tr', null, ['指標', 'いまの値', '測り方'].map(th))),
+        h('tbody', null,
+          h('tr', null, h('td', null, '月次の締めにかかる日数'), h('td', null, 'これから測ります（12月の締めから）'), h('td', null, '月末から、試算表が確定するまでの営業日数')),
+          h('tr', null, h('td', null, `${M.approver}の作業時間`), h('td', null, 'これから測ります（運用の開始から）'), h('td', null, '承認と確認にかけた時間を、週ごとに記録')),
+          h('tr', null, h('td', null, '自動処理率'), h('td', null, h('b', null, `${Math.round(X.auto_done / X.auto_total * 100)}%`), `（${X.auto_total}件のうち${X.auto_done}件）`), h('td', null, '人に聞かずに、仕訳案まで作れた取引の割合')),
+          h('tr', null, h('td', null, '資金繰りの見込みと実績のずれ'), h('td', null, h('b', null, `入金 ${signedPct(X.fc_in_gap)}・出金 ${signedPct(X.fc_out_gap)}`), `（${md(M.period_from)}〜${md(M.period_to)}）`), h('td', null, '先週の見込みと、実際の入出金の差')))))));
+}
+
+/* ---------- 承認 */
+function excCard(e){
+  const mine = can(e);
+  return h('div', {class: 'exc'},
+    h('div', {class: 'exc-h'},
+      h('div', null, chip('exception'), ' ', h('b', null, `${md(e.date)}　${e.memo}`)),
+      h('b', {class: 'num'}, yen(e.amount))),
+    h('div', {class: 'grp-m'}, `${e.rule_id}「${ruleOf(e.rule_id).name}」　借方 ${e.debit}／貸方 ${e.credit}`),
+    h('ul', null, e.flags.map(f => h('li', null, tag(`点検：${f.check}`), ' ', f.text))),
+    h('div', {class: 'grp-b'},
+      h('button', {class: 'btn primary sm', type: 'button', disabled: !mine, on: {click: () => approveOne(e)}}, '確認して承認'),
+      h('button', {class: 'btn sm', type: 'button', disabled: !mine, on: {click: () => returnOne(e)}}, '差し戻す')));
+}
+function ceoCard(e){
+  const mine = can(e);
+  return h('div', {class: 'exc other'},
+    h('div', {class: 'exc-h'},
+      h('div', null, chip(e.status), ' ', h('b', null, `${md(e.date)}　${e.memo}`)),
+      h('b', {class: 'num'}, yen(e.amount))),
+    h('div', {class: 'grp-m'}, `${e.rule_id}「${ruleOf(e.rule_id).name}」　借方 ${e.debit}／貸方 ${e.credit}　証憑：${e.evidence.file || '未受領'}`),
+    h('p', {class: 'note-s', style: 'margin:8px 0 10px'}, `${M.approver}に関わる取引のため、${M.approver}は承認できません（自己承認の防止）。${M.ceo}が承認します。`),
+    h('div', {class: 'grp-b'},
+      h('button', {class: 'btn primary sm', type: 'button', disabled: !mine, on: {click: () => approveOne(e)}}, `承認（${M.ceo}）`),
+      h('button', {class: 'btn sm', type: 'button', disabled: !mine, on: {click: () => returnOne(e)}}, '差し戻す'),
+      !mine && h('span', {class: 'note-s'}, `「見ている人」を${M.ceo}に切り替えると承認できます。`)));
+}
+function viewApprove(){
+  const c = counts(), isCeo = S.viewer === 'ceo';
+  const pend = S.entries.filter(e => e.status === 'pending' && e.approver === 'approver');
+  const exc = S.entries.filter(e => e.status === 'exception');
+  const ceo = S.entries.filter(e => e.approver === 'ceo' && (e.status === 'pending' || e.status === 'exception'));
+  const hold = S.entries.filter(e => e.status === 'hold');
+  const back = S.entries.filter(e => e.status === 'returned');
+  const groups = sortedRules().map(r => [r, pend.filter(e => e.rule_id === r.id)]).filter(g => g[1].length);
+  const secExc = h('section', {class: 'card'},
+    h('h2', null, `要確認（${exc.length}件）`),
+    h('p', {class: 'lead'}, '点検で引っかかった取引です。理由を見て、1件ずつ判断します。'),
+    exc.length ? exc.map(excCard) : h('p', {class: 'empty'}, '要確認の取引はありません。'));
+  const secTag = h('section', {class: 'card'},
+    h('h2', null, `ルールどおりの取引（${pend.length}件）`),
+    h('p', {class: 'lead'}, '点検を通った取引を、ルールのタグごとに仕分けています。タグ単位でまとめて承認できます。'),
+    groups.length ? groups.map(([r, list]) => {
+      const open = S.open.has(r.id);
+      return h('div', {class: 'grp'},
+        h('div', {class: 'grp-h'},
+          h('div', null, h('div', {class: 'grp-t'}, tag(r.id), '　', r.name, r.isNew && [' ', tag('新ルール')], r.intercompany && [' ', tag('グループ内')]),
+            h('div', {class: 'grp-m'}, `借方 ${r.debit}／貸方 ${r.credit}`)),
+          h('div', {class: 'grp-a'}, yen(sum(list, e => e.amount)), h('small', null, `${list.length}件`)),
+          h('div', {class: 'grp-b'},
+            h('button', {class: 'btn sm', type: 'button', 'aria-expanded': String(open), on: {click: () => toggle(r.id)}}, open ? '明細を閉じる' : '明細を見る'),
+            h('button', {class: 'btn primary sm', type: 'button', disabled: isCeo, on: {click: () => approveRule(r.id)}}, '承認'))),
+        open && h('div', {class: 'grp-d'}, entryTable(list)));
+    }) : h('p', {class: 'empty'}, 'ルールどおりの承認待ちはありません。'));
+  const secCeo = h('section', {class: 'card'},
+    h('h2', null, `${M.ceo}が承認する取引（${ceo.length}件）`),
+    h('p', {class: 'lead'}, `${M.approver}・Will Rockに関わる取引は、まとめて承認の対象から外し、${M.ceo}に回します。`),
+    ceo.length ? ceo.map(ceoCard) : h('p', {class: 'empty'}, `${M.ceo}の承認待ちはありません。`));
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'},
+      h('div', null, h('h2', null, '承認'),
+        h('p', null, `承認待ち ${c.waiting}件（ルールどおり ${pend.length}件・要確認 ${exc.length}件・${M.ceo}の承認 ${ceo.length}件）`)),
+      !isCeo && pend.length ? h('button', {class: 'btn primary', type: 'button', on: {click: approveAll}}, `点検を通った${pend.length}件をまとめて承認`) : null),
+    isCeo ? h('div', {class: 'banner info', role: 'status'}, h('div', null, h('b', null, `${M.ceo}として見ています`),
+      `承認できるのは、${M.approver}・Will Rockに関わる取引だけです。そのほかは閲覧のみです。`)) : null,
+    isCeo ? [secCeo, secExc, secTag] : [secExc, secTag, secCeo],
+    h('section', {class: 'card'},
+      h('h2', null, `証憑待ち（${hold.length}件）`),
+      h('p', {class: 'lead'}, `証憑が${M.evidence_box}に届くまで、承認待ちに入りません。Claude Codeが担当者に依頼しています。`),
+      hold.length ? [entryTable(hold), h('p', {style: 'margin-top:10px'}, h('button', {class: 'btn link', type: 'button', on: {click: () => go('ask')}}, '担当者への依頼を見る'))]
+        : h('p', {class: 'empty'}, '証憑待ちの取引はありません。')),
+    back.length ? h('section', {class: 'card'}, h('h2', null, `差し戻した取引（${back.length}件）`), entryTable(back, true)) : null,
+    h('section', {class: 'card'},
+      h('h2', null, '操作の記録'),
+      h('p', {class: 'lead'}, '誰がいつ何をしたかが残ります。'),
+      S.log.length ? h('ul', {class: 'log'}, S.log.map(l => h('li', null, h('time', null, l.t), h('span', {class: 'w'}, l.who), h('span', null, l.text))))
+        : h('p', {class: 'empty'}, 'まだ操作はありません。')));
+}
+
+/* ---------- 質問 */
+function thread(q){
+  const o = q.options.find(x => x.key === q.chosen);
+  const prop = S.proposals.find(p => p.q === q.id && p.state !== 'withdrawn');
+  const stateChip = q.state === 'open' ? chip('asking', '回答待ち') : q.state === 'escalated' ? chip('escalated')
+    : prop && prop.state === 'open' ? chip('proposal') : chip('approved', '回答済み');
+  const bot = (when, ...kids) => h('div', {class: 'msg'}, h('div', {class: 'ava', 'aria-hidden': 'true'}, 'C'),
+    h('div', null, h('div', {class: 'who'}, 'Claude Code', h('span', null, when)), kids));
+  return h('div', {class: 'thread'},
+    h('div', {class: 'thread-h'}, h('span', {class: 'rid'}, q.id), stateChip, q.reminder && h('span', {class: 'pill'}, '再送')),
+    bot(q.fresh ? 'いま' : `${md(M.as_of)} 4:00`,
+      h('p', null, `${q.to_name}、${q.text}`),
+      q.rows && h('div', {class: 'scroll', style: 'margin-top:8px'}, h('table', {class: 'mini'}, h('tbody', null, q.rows.map(r => h('tr', null, h('td', {class: 'num'}, md(r.date)), h('td', null, r.desc), h('td', {class: 'num'}, yen(r.amount))))))),
+      q.recommend && h('div', {class: 'reco'}, h('b', null, `Claude Codeの案：${q.recommend}`), `　${q.reason}`),
+      q.state === 'open' && h('div', {class: 'opts'}, q.options.map(x => h('div', {class: 'opt'},
+        h('button', {class: 'btn sm' + (x.key === q.recommend ? ' primary' : ''), type: 'button', on: {click: () => answer(q, x)}}, 'ABC'.includes(x.key) ? `${x.key}：${x.label}` : x.label),
+        x.detail && h('small', null, x.detail))))),
+    o && [
+      h('div', {class: 'msg'}, h('div', {class: 'ava h', 'aria-hidden': 'true'}, q.to_name.slice(0, 1)),
+        h('div', null, h('div', {class: 'who'}, q.to_name, h('span', null, 'いま')), h('p', null, o.reply))),
+      bot('いま', h('p', null, o.followup),
+        o.proposal ? h('p', null, h('button', {class: 'btn link', type: 'button', on: {click: () => go('rules')}}, 'ルール台帳で案を見る'))
+          : !o.escalate && h('p', null, h('button', {class: 'btn link', type: 'button', on: {click: () => go('approve')}}, '承認の画面で見る'))),
+      prop && prop.state === 'approved' && bot('いま', h('p', null, `${M.approver}の承認で、ルール ${prop.id}「${prop.rule.name}」を台帳に登録しました。${prop.entries.length}件を仕訳案にして、承認待ちに入れました。`))
+    ]);
+}
+function viewAsk(){
+  const toA = S.questions.filter(q => q.to === 'approver'), toS = S.questions.filter(q => q.to === 'staff');
+  const open = l => l.filter(q => q.state === 'open').length;
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'}, h('div', null, h('h2', null, '質問'),
+      h('p', null, `Claude Codeが ${M.channel} に投稿する質問です。ボタンを押すと、相手が回答したときの動きを再現します。`))),
+    h('section', {class: 'card'},
+      h('h2', null, `${M.approver}へ：新しい種類の取引（回答待ち ${open(toA)}件）`),
+      h('p', {class: 'lead'}, `Slackでの回答が、そのままルールになることはありません。回答をもとにClaude Codeがルールの案を作り、${M.approver}が台帳の画面で承認して、はじめて登録されます。`),
+      toA.map(thread)),
+    h('section', {class: 'card'},
+      h('h2', null, `担当者（${M.staff}）へ（回答待ち ${open(toS)}件）`),
+      h('p', {class: 'lead'}, `担当者は選ぶか、証憑を${M.evidence_box}に送るだけです。「わからない」は${M.escalate_to}に回します。`),
+      toS.map(thread)));
+}
+
+/* ---------- 点検 */
+function viewChecks(){
+  const cks = liveChecks(), n = s => cks.filter(c => c.status === s).length;
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'}, h('div', null, h('h2', null, '点検'),
+      h('p', null, '仕訳を作る処理とは別の処理が、決まった計算だけで確かめます（AIの判断は使いません）。引っかかった仕訳は「要確認」になり、まとめて承認の対象から外れます。'))),
+    h('div', {class: 'filters'}, chip('approved', `問題なし ${n('ok')}項目`), chip('exception', `要確認 ${n('ng')}項目`), chip('hold', `証憑待ちあり ${n('wait')}項目`),
+      h('span', {class: 'note-s'}, `今朝4:00に実行した結果です。証憑待ちは、いまの状態を映しています。`)),
+    h('section', {class: 'card'}, cks.map(c => h('div', {class: 'chk'},
+      h('div', {class: 'chk-h'}, h('span', {class: 'rid'}, c.id), h('b', null, c.name), chip(...CHECK[c.status]), h('span', {class: 'cnt'}, `対象 ${c.checked}件`)),
+      h('div', {class: 'grp-m'}, `確かめ方：${c.how}`),
+      h('ul', null,
+        c.findings.map(f => { const e = S.entries.find(x => x.id === f.entry_id); return h('li', null, f.text, e && [' ', chip(e.status)]); }),
+        c.waiting.map(f => h('li', null, f.text, ' ', chip('hold'))),
+        !c.findings.length && !c.waiting.length && h('li', null, c.ok_text))))),
+    cks.some(c => c.status === 'ng') ? h('p', null, h('button', {class: 'btn link', type: 'button', on: {click: () => go('approve')}}, '要確認の取引を承認の画面で見る')) : null);
+}
+
+/* ---------- ルール台帳 */
+const how = r => r.source === 'erp' ? 'ERPの販売データ'
+  : r.match === 'erp_receivable' ? '入金：ERPの回収予定と名前・金額が一致'
+  : r.keywords ? `${r.direction === 'in' ? '入金' : '出金'}：摘要に「${r.keywords.join('」「')}」` : '担当者の回答で使う';
+const autoChecks = r => [r.expected_min != null && `金額 ${man(r.expected_min)}〜${man(r.expected_max)}`, r.monthly_once && '月1回まで', r.check_duplicate && '二重払い',
+  r.needs_chassis && '車台番号', r.source === 'erp' && '車台番号・契約番号', r.intercompany && 'TRS側の記録との一致', r.evidence && '証憑との金額の一致'].filter(Boolean).join('・') || 'なし';
+const kv = pairs => h('dl', {class: 'kv'}, pairs.filter(Boolean).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]));
+function proposalCard(p){
+  const r = p.rule, mine = S.viewer === 'approver';
+  return h('div', {class: 'exc other'},
+    h('div', {class: 'exc-h'},
+      h('div', null, chip('proposal'), ' ', h('b', null, `${r.id}　${r.name}`)),
+      h('span', {class: 'grp-m'}, `もとになった判断：${p.q}「${p.choice}」`)),
+    h('div', {style: 'margin-top:10px'}, kv([
+      ['見分け方', how(r)], ['仕訳', `借方 ${r.debit}／貸方 ${r.credit}（${r.tax}）`], ['計上の時点', r.timing],
+      ['判断の理由', r.reason], ['必要な証憑', r.evidence || '不要'], [`${M.approver}への確認が要る条件`, r.ask_when]])),
+    h('h3', {class: 'sub-h'}, `仕訳の例（${p.entries.length}件）`), entryTable(p.entries),
+    h('h3', {class: 'sub-h'}, '過去の取引への影響'), h('p', null, p.impact),
+    h('div', {class: 'grp-b', style: 'margin-top:12px'},
+      h('button', {class: 'btn primary sm', type: 'button', disabled: !mine, on: {click: () => approveProposal(p)}}, '承認して台帳に登録'),
+      h('button', {class: 'btn sm', type: 'button', disabled: !mine, on: {click: () => withdrawProposal(p)}}, '取り下げる'),
+      !mine && h('span', {class: 'note-s'}, `ルールの登録は${M.approver}の承認です（${M.ceo}は閲覧のみ）。`)));
+}
+function viewRules(){
+  const props = S.proposals.filter(p => p.state === 'open');
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'}, h('div', null, h('h2', null, '会計ルール台帳'),
+      h('p', null, `取引の種類ごとに、科目・税区分・計上の時点・必要な証憑・判断の理由を決めたものです（${S.rules.length}件）。追加と変更は${M.approver}の承認制で、記録が残ります。`))),
+    h('section', {class: 'card'},
+      h('h2', null, `承認待ちのルール案（${props.length}件）`),
+      h('p', {class: 'lead'}, 'Claude Codeが、ルールの案・仕訳の例・過去の取引への影響をそろえて出します。承認されるまで、台帳にも仕訳にも反映されません。'),
+      props.length ? props.map(proposalCard)
+        : h('p', {class: 'empty'}, 'いま承認待ちの案はありません。', S.questions.some(q => q.kind === 'new_kind' && q.state === 'open') && [' 「質問」の画面で新しい種類の取引に回答すると、ここに案が出ます。 ',
+            h('button', {class: 'btn link', type: 'button', on: {click: () => go('ask')}}, '質問を開く')])),
+    h('section', {class: 'card'},
+      h('h2', null, `登録済みのルール（${S.rules.length}件）`),
+      h('div', {class: 'scroll'}, h('table', null,
+        h('thead', null, h('tr', null, ['番号', '取引の種類', '見分け方', '借方', '貸方', '税区分', '必要な証憑', ''].map(th))),
+        h('tbody', null, sortedRules().map(r => {
+          const key = 'rule:' + r.id, open = S.open.has(key);
+          return [h('tr', null,
+            h('td', null, h('span', {class: 'rid'}, r.id)),
+            h('td', null, r.name, r.isNew && [' ', tag('新ルール')], r.approver === 'ceo' && [' ', tag(`${M.ceo}承認`)], r.intercompany && [' ', tag('グループ内')]),
+            h('td', null, how(r)),
+            r.action === 'ask' ? h('td', {colspan: 3}, `毎回、担当者に選んでもらう（${r.options.map(o => `${o.key}：${o.label}`).join('／')}）`)
+              : [h('td', null, r.debit), h('td', null, r.credit), h('td', null, r.tax)],
+            h('td', null, r.action === 'ask' ? '—' : (r.evidence || '不要')),
+            h('td', null, h('button', {class: 'btn sm', type: 'button', 'aria-expanded': String(open), on: {click: () => toggle(key)}}, open ? '閉じる' : '詳しく'))),
+          open && h('tr', {class: 'detail'}, h('td', {colspan: 8}, kv([
+            ['計上の時点', r.timing], ['判断の理由', r.reason], [`${M.approver}への確認が要る条件`, r.ask_when],
+            ['自動の点検', autoChecks(r)], ['承認する人', r.approver === 'ceo' ? `${M.ceo}（${M.approver}は承認できない）` : M.approver],
+            ['変更の記録', r.history.map(x => h('div', null, `${md(x.date)}　${x.who}　${x.why}`))]])))];
+        }))))));
+}
+
+/* ---------- 車両別 */
+function viewCars(){
+  const sold = D.vehicles.filter(v => v.contract);
+  const bought = S.entries.filter(e => e.source === 'bank' && e.rule_id === 'R-004');
+  const ent = ch => S.entries.filter(e => e.chassis === ch);
+  const more = (key, n) => h('button', {class: 'btn sm', type: 'button', 'aria-expanded': String(S.open.has(key)), on: {click: () => toggle(key)}}, S.open.has(key) ? '閉じる' : `仕訳 ${n}件`);
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'}, h('div', null, h('h2', null, '車両別'),
+      h('p', null, '車台番号と契約番号を仕訳に必ず載せるので、車両1台ごとに、売上・原価・債権を追えます。'))),
+    h('section', {class: 'card'},
+      h('h2', null, `今月販売した車両（${sold.length}台）`),
+      h('p', {class: 'lead'}, 'ERPの販売データ1件ごとに、売上と原価を計上しています。金額は暫定です。'),
+      h('div', {class: 'scroll'}, h('table', null,
+        h('thead', null, h('tr', null, ['車台番号', '車種', '契約番号', '販売日'].map(th), ['販売価格', '仕入原価', '粗利'].map(thn), th('状態'), th(''))),
+        h('tbody', null, sold.map(v => {
+          const key = 'car:' + v.chassis, list = ent(v.chassis);
+          return [h('tr', null,
+            h('td', {class: 'nw'}, h('b', null, v.chassis)), h('td', null, v.model), h('td', {class: 'nw'}, v.contract), h('td', {class: 'num'}, md(v.sold_on)),
+            h('td', {class: 'num'}, yen(v.price)), h('td', {class: 'num'}, yen(v.cost)), h('td', {class: 'num'}, yen(v.margin)),
+            h('td', null, v.state), h('td', null, more(key, list.length))),
+            S.open.has(key) && h('tr', {class: 'detail'}, h('td', {colspan: 9}, entryTable(list, true)))];
+        }),
+        h('tr', {class: 'total'}, h('td', {colspan: 4}, `合計（${sold.length}台）`),
+          h('td', {class: 'num'}, yen(sum(sold, v => v.price))), h('td', {class: 'num'}, yen(sum(sold, v => v.cost))), h('td', {class: 'num'}, yen(sum(sold, v => v.margin))), h('td', {colspan: 2})))))),
+    h('section', {class: 'card'},
+      h('h2', null, `今月仕入れた車両（${bought.length}台）`),
+      h('p', {class: 'lead'}, '落札明細から車台番号を読み取り、在庫（商品）として1台ずつ持ちます。'),
+      h('div', {class: 'scroll'}, h('table', null,
+        h('thead', null, h('tr', null, ['車台番号', '仕入日', '仕入先'].map(th), thn('仕入原価'), th(`証憑（${M.evidence_box}）`), th('仕訳の状態'))),
+        h('tbody', null, bought.map(e => h('tr', null,
+          h('td', {class: 'nw'}, e.chassis ? h('b', null, e.chassis) : '落札明細待ち'), h('td', {class: 'num'}, md(e.date)), h('td', null, bankDesc(e)),
+          h('td', {class: 'num'}, yen(e.amount)), h('td', null, e.evidence.file || '未受領'), h('td', null, chip(e.status)))))))));
+}
+
+/* ---------- 試算表 */
+function viewTB(){
+  const all = S.tbScope === 'all';
+  const use = S.entries.filter(e => e.status === 'approved' || (all && ['pending', 'exception', 'hold'].includes(e.status)));
+  const acc = {};
+  for (const e of use){
+    (acc[e.debit] = acc[e.debit] || {dr: 0, cr: 0}).dr += e.amount;
+    (acc[e.credit] = acc[e.credit] || {dr: 0, cr: 0}).cr += e.amount;
+  }
+  const bal = name => { const a = acc[name]; if (!a) return 0; return ['asset', 'cogs', 'sga', 'nonop_expense'].includes(ACC_TYPE[name]) ? a.dr - a.cr : a.cr - a.dr; };
+  const names = t => D.accounts.filter(a => a.type === t && acc[a.name]).map(a => a.name);
+  const tot = t => sum(names(t), bal);
+  const rev = tot('revenue'), cogs = tot('cogs'), sga = tot('sga'), ni = tot('nonop_income'), ne = tot('nonop_expense');
+  const row = (label, v, cls) => h('tr', {class: cls}, h('td', null, label), h('td', {class: 'num'}, yen(v)));
+  const lines = t => names(t).map(n => row(n, bal(n), 'ind'));
+  const booked = S.entries.filter(e => e.status === 'approved');
+  const bookCash = M.opening_balance + sum(booked, e => (e.debit === '普通預金' ? e.amount : 0) - (e.credit === '普通預金' ? e.amount : 0));
+  const bankEnd = D.bank[D.bank.length - 1].balance;
+  const unbooked = D.bank.filter(b => bankStatus(b) !== 'approved');
+  const typeLabel = {asset: '資産', liability: '負債', revenue: '売上', cogs: '原価', sga: '経費', nonop_income: '本業以外の収益', nonop_expense: '本業以外の費用'};
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'},
+      h('div', null, h('h2', null, '試算表（下書き）'), h('p', null, `${md(M.period_from)}〜${md(M.period_to)}の速報です。金額は税込で表示しています。`)),
+      seg([['approved', '確定（記帳済のみ）'], ['all', '暫定（承認待ちも含める）']], S.tbScope, k => { S.tbScope = k; render(); }, '集計の範囲')),
+    h('div', {class: 'cols'},
+      h('section', {class: 'card'},
+        h('h2', null, all ? '損益（暫定：承認待ちも含めた見込み）' : '損益（確定：記帳済の分）'),
+        h('p', {class: 'lead'}, `仕訳 ${use.length}件から集計しています。承認すると、確定の数字が増えます。`),
+        h('div', {class: 'scroll'}, h('table', {class: 'pl'}, h('tbody', null,
+          row('売上高', rev, 'total'), lines('revenue').length > 1 ? lines('revenue') : null,
+          row('売上原価など', cogs), lines('cogs'),
+          row('売上総利益', rev - cogs, 'total'),
+          row('経費', sga), lines('sga'),
+          row('営業利益', rev - cogs - sga, 'total'),
+          ni ? row('本業以外の収益', ni) : null, ne ? row('本業以外の費用', ne) : null,
+          row('経常利益', rev - cogs - sga + ni - ne, 'total'))))),
+      h('section', {class: 'card'},
+        h('h2', null, '預金の照合'),
+        h('p', {class: 'lead'}, '銀行の残高と帳簿の残高の差が、まだ記帳していない取引と一致するかを確かめます。'),
+        h('div', {class: 'scroll'}, h('table', null, h('tbody', null,
+          row(`銀行明細の残高（${md(M.period_to)}）`, bankEnd),
+          row('帳簿の普通預金（記帳済）', bookCash),
+          h('tr', {class: 'total'}, h('td', null, '差額'), h('td', {class: 'num'}, signedYen(bankEnd - bookCash))),
+          h('tr', null, h('td', null, `まだ記帳していない取引（${unbooked.length}件）`), h('td', {class: 'num'}, signedYen(sum(unbooked, b => b.in - b.out))))))),
+        h('p', {style: 'margin-top:10px'}, (bankEnd - bookCash) === sum(unbooked, b => b.in - b.out) ? chip('approved', '一致しています') : chip('exception', '一致していません')))),
+    h('section', {class: 'card'},
+      h('h2', null, '科目ごとの動き'),
+      h('div', {class: 'scroll'}, h('table', null,
+        h('thead', null, h('tr', null, th('科目'), th('区分'), thn('借方'), thn('貸方'), thn('増減'))),
+        h('tbody', null, D.accounts.filter(a => acc[a.name]).map(a => h('tr', null,
+          h('td', null, a.name), h('td', null, typeLabel[a.type]),
+          h('td', {class: 'num'}, yen(acc[a.name].dr)), h('td', {class: 'num'}, yen(acc[a.name].cr)), h('td', {class: 'num'}, signedYen(bal(a.name))))))))));
+}
+
+/* ---------- 資金繰り */
+function viewCash(){
+  const C = D.cash, a = C.alerts[0], week = S.cashScope === 'week';
+  const periods = week ? C.weeks : C.months;
+  const itemRow = it => h('tr', null, h('td', null, it.name), it.values.map(v => h('td', {class: 'num'}, v ? man(v) : '—')));
+  const totalRow = (label, f) => h('tr', {class: 'total'}, h('td', null, label), C.months.map(m => h('td', {class: 'num'}, man(f(m)))));
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'}, h('div', null, h('h2', null, '資金繰りの見通し'),
+      h('p', null, `${md(C.opening_date)}の残高 ${man(C.opening)} から、入出金の予定を日ごとに積み上げています。最初の3か月は週ごと、その先は月ごとに見ます。`))),
+    a ? h('div', {class: 'banner', role: 'status'}, chip('exception', '警戒'),
+          h('div', null, h('b', null, `${md(a.from)}〜${md(a.to)}に、残高が警戒ライン（${man(C.warning_line)}）を下回る見込みです`),
+            `最も低いのは ${md(a.min_date)} の約${man(a.min)}です。仕入れの時期や融資の実行日を前もって調整できます。`))
+      : h('div', {class: 'banner ok', role: 'status'}, chip('approved', '問題なし'), h('div', null, h('b', null, `向こう6か月、警戒ライン（${man(C.warning_line)}）を下回る見込みはありません`))),
+    h('div', {class: 'filters'}, seg([['week', '週ごと（13週）'], ['month', '月ごと（6か月）']], S.cashScope, k => { S.cashScope = k; render(); }, '表示する期間')),
+    h('section', {class: 'card'},
+      h('h2', null, week ? '残高の見込み（13週・日ごと）' : '残高の見込み（6か月・日ごと）'),
+      h('p', {class: 'lead'}, 'グラフに触れると、その日の残高と入出金が出ます。'),
+      h('div', {class: 'chart', id: 'ch-bal'})),
+    h('section', {class: 'card'},
+      h('h2', null, week ? '週ごとの入金と出金' : '月ごとの入金と出金'),
+      h('div', {class: 'legend'}, h('span', null, h('i', {style: 'background:var(--s1)'}), '入金'), h('span', null, h('i', {style: 'background:var(--s2)'}), '出金')),
+      h('div', {class: 'chart', id: 'ch-bar'}),
+      h('div', {class: 'scroll', style: 'margin-top:12px'}, h('table', null,
+        h('thead', null, h('tr', null, th('期間'), ['入金', '出金', '差引', '期末の残高', '最低の残高'].map(thn), th(''))),
+        h('tbody', null, periods.map(p => h('tr', null,
+          h('td', null, p.label), h('td', {class: 'num'}, man(p.inflow)), h('td', {class: 'num'}, man(p.outflow)),
+          h('td', {class: 'num'}, signedMan(p.net)), h('td', {class: 'num'}, man(p.end_balance)),
+          h('td', {class: 'num'}, `${man(p.min_balance)}（${md(p.min_date)}）`),
+          h('td', null, p.below ? chip('exception', '警戒') : ''))))))),
+    h('section', {class: 'card'},
+      h('h2', null, '月ごとの内訳'),
+      h('div', {class: 'scroll'}, h('table', null,
+        h('thead', null, h('tr', null, th('項目'), C.months.map(m => thn(m.label)))),
+        h('tbody', null,
+          h('tr', {class: 'group'}, h('td', {colspan: C.months.length + 1}, '入金')), C.items.in.map(itemRow), totalRow('入金の合計', m => m.inflow),
+          h('tr', {class: 'group'}, h('td', {colspan: C.months.length + 1}, '出金')), C.items.out.map(itemRow), totalRow('出金の合計', m => m.outflow),
+          totalRow('月末の残高', m => m.end_balance))))),
+    h('div', {class: 'cols'},
+      h('section', {class: 'card'},
+        h('h2', null, `見込みと実績（${md(M.period_from)}〜${md(M.period_to)}）`),
+        h('p', {class: 'lead'}, '先週の見込みと実際の入出金を並べ、ずれを次の見込みに反映します。'),
+        h('div', {class: 'scroll'}, h('table', null,
+          h('thead', null, h('tr', null, th('項目'), ['見込み', '実績', 'ずれ'].map(thn))),
+          h('tbody', null, D.vs_actual.map(r => h('tr', null, h('td', null, `${r.kind}：${r.name}`),
+            h('td', {class: 'num'}, r.forecast ? man(r.forecast) : '—'), h('td', {class: 'num'}, man(r.actual)),
+            h('td', {class: 'num'}, signedMan(r.diff)))))))),
+      h('section', {class: 'card'},
+        h('h2', null, 'もとにしている情報'),
+        h('div', {class: 'scroll'}, h('table', null, h('tbody', null, C.sources.map(s => h('tr', null, h('td', null, s.name), h('td', null, s.source)))))))));
+}
+
+function niceStep(range){
+  const raw = range / 4, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 2.5, 5, 10].map(k => k * p).find(s => s >= raw);
+}
+const manAxis = v => v === 0 ? '0' : (v / 10000).toLocaleString('ja-JP') + '万';
+const tipEl = document.getElementById('tip');
+function tipShow(cx, cy, node){
+  tipEl.replaceChildren(node); tipEl.hidden = false;
+  const r = tipEl.getBoundingClientRect();
+  let x = cx + 14, y = cy + 14;
+  if (x + r.width > innerWidth - 8) x = cx - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = cy - r.height - 14;
+  tipEl.style.left = Math.max(8, x) + 'px'; tipEl.style.top = Math.max(8, y) + 'px';
+}
+function tipHide(){ tipEl.hidden = true; }
+
+function drawBalance(box, days, week, H){
+  const W = Math.max(280, box.clientWidth), m = {l: 58, r: 18, t: 28, b: 30};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b, warn = D.cash.warning_line;
+  const vals = days.map(x => x.bal), n = days.length;
+  const maxV = Math.max(...vals, warn), minV = Math.min(...vals, 0);
+  const step = niceStep(maxV - minV), top = Math.ceil(maxV / step) * step, bot = Math.floor(minV / step) * step;
+  const X0 = i => m.l + (n > 1 ? i / (n - 1) * pw : 0), Y = v => m.t + ph - (v - bot) / (top - bot) * ph;
+  const iMin = vals.indexOf(Math.min(...vals));
+  const s = sv('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img', tabindex: 0,
+    'aria-label': `残高の見込み。${md(days[0].d)}は${man(vals[0])}、最低は${md(days[iMin].d)}の${man(vals[iMin])}、${md(days[n - 1].d)}は${man(vals[n - 1])}。左右の矢印キーで日ごとに読めます。`});
+  for (let v = bot; v <= top + 1; v += step){
+    s.append(sv('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? 'axis' : 'grid'}),
+             sv('text', {x: m.l - 8, y: Y(v) + 4, class: 'tick', 'text-anchor': 'end'}, manAxis(v)));
+  }
+  let lastX = -1e9;
+  days.forEach((x, i) => {
+    const dt = new Date(x.d + 'T00:00:00');
+    const label = i === 0 ? md(x.d) : week ? (dt.getDay() === 1 ? md(x.d) : null) : (dt.getDate() === 1 ? `${dt.getMonth() + 1}月` : null);
+    if (!label || X0(i) - lastX < 48) return;
+    lastX = X0(i);
+    s.append(sv('text', {x: X0(i), y: H - 9, class: 'tick', 'text-anchor': i === 0 ? 'start' : 'middle'}, label));
+  });
+  let p = `M${X0(0)},${Y(vals[0])}`;
+  for (let i = 1; i < n; i++) p += `H${X0(i)}V${Y(vals[i])}`;
+  s.append(sv('path', {d: `${p}V${Y(Math.max(bot, 0))}H${X0(0)}Z`, class: 'area'}), sv('path', {d: p, class: 'line'}));
+  s.append(sv('line', {x1: m.l, x2: W - m.r, y1: Y(warn), y2: Y(warn), class: 'warnline'}),
+           sv('text', {x: m.l + 6, y: Y(warn) - 7, class: 'note halo'}, `警戒ライン ${man(warn)}`));
+  const below = vals[iMin] < warn;
+  const ly = Y(vals[iMin]) + 20 > m.t + ph - 2 ? Y(vals[iMin]) - 12 : Y(vals[iMin]) + 20;
+  const lx = clamp(X0(iMin), m.l + 70, W - m.r - 70);
+  s.append(sv('circle', {cx: X0(iMin), cy: Y(vals[iMin]), r: 5, fill: below ? 'var(--crit)' : 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2}),
+           sv('text', {x: lx, y: ly, class: 'lab halo', 'text-anchor': 'middle'}, `${below ? '▼ ' : ''}最低 ${man(vals[iMin])}（${md(days[iMin].d)}）`));
+  s.append(sv('circle', {cx: X0(n - 1), cy: Y(vals[n - 1]), r: 4.5, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2}),
+           sv('text', {x: X0(n - 1), y: Y(vals[n - 1]) - 11, class: 'lab halo', 'text-anchor': 'end'}, `${md(days[n - 1].d)}　${man(vals[n - 1])}`));
+  const cross = sv('line', {y1: m.t, y2: m.t + ph, class: 'cross', visibility: 'hidden'});
+  const dot = sv('circle', {r: 4.5, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden'});
+  const over = sv('rect', {x: m.l, y: m.t, width: pw, height: ph, fill: 'transparent'});
+  s.append(cross, dot, over);
+  const tipFor = x => h('div', null,
+    h('div', {class: 'tip-h'}, `${md(x.d)}（${dow(x.d)}）`),
+    h('div', {class: 'tip-row'}, h('span', {class: 'key', style: 'background:var(--s1)'}), h('strong', null, man(x.bal)), h('span', {class: 'l'}, '残高')),
+    x.ev.map(e => h('div', {class: 'tip-row'}, h('strong', null, (e.a > 0 ? '+' : '−') + man(Math.abs(e.a))), h('span', {class: 'l'}, e.n))));
+  const show = (i, cx, cy) => {
+    cross.setAttribute('x1', X0(i)); cross.setAttribute('x2', X0(i)); cross.setAttribute('visibility', 'visible');
+    dot.setAttribute('cx', X0(i)); dot.setAttribute('cy', Y(vals[i])); dot.setAttribute('visibility', 'visible');
+    tipShow(cx, cy, tipFor(days[i]));
+  };
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tipHide(); };
+  over.addEventListener('pointermove', ev => {
+    const r = s.getBoundingClientRect();
+    show(clamp(Math.round(((ev.clientX - r.left) * (W / r.width) - m.l) / pw * (n - 1)), 0, n - 1), ev.clientX, ev.clientY);
+  });
+  over.addEventListener('pointerleave', hide);
+  let k = 0;
+  const showKey = () => { const r = s.getBoundingClientRect(); show(k, r.left + X0(k) * (r.width / W), r.top + Y(vals[k]) * (r.height / H)); };
+  s.addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    k = clamp(k + (ev.key === 'ArrowRight' ? 1 : -1) * (ev.shiftKey ? 7 : 1), 0, n - 1); showKey(); ev.preventDefault();
+  });
+  s.addEventListener('focus', () => { if (s.matches(':focus-visible')) showKey(); });
+  s.addEventListener('blur', hide);
+  box.replaceChildren(s);
+}
+function drawBars(box, periods){
+  const W = Math.max(280, box.clientWidth), H = 230, m = {l: 58, r: 18, t: 10, b: 30};
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const maxV = Math.max(...periods.map(p => Math.max(p.inflow, p.outflow)));
+  const step = niceStep(maxV), top = Math.ceil(maxV / step) * step;
+  const Y = v => m.t + ph - v / top * ph, band = pw / periods.length;
+  const bw = Math.max(3, Math.min(24, (band - 12) / 2 - 1));
+  const bar = (x, v) => { const y = Y(v), hh = Y(0) - y, r = Math.min(4, bw / 2, hh); return `M${x},${y + hh}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${y + hh}Z`; };
+  const s = sv('svg', {viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': '期間ごとの入金と出金'});
+  for (let v = 0; v <= top + 1; v += step){
+    s.append(sv('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: v === 0 ? 'axis' : 'grid'}),
+             sv('text', {x: m.l - 8, y: Y(v) + 4, class: 'tick', 'text-anchor': 'end'}, manAxis(v)));
+  }
+  const every = band < 44 ? 2 : 1;
+  periods.forEach((p, i) => {
+    const cx = m.l + band * (i + .5);
+    const tipFor = () => h('div', null, h('div', {class: 'tip-h'}, `${p.label}（${md(p.from)}〜${md(p.to)}）`),
+      h('div', {class: 'tip-row'}, h('span', {class: 'key', style: 'background:var(--s1)'}), h('strong', null, man(p.inflow)), h('span', {class: 'l'}, '入金')),
+      h('div', {class: 'tip-row'}, h('span', {class: 'key', style: 'background:var(--s2)'}), h('strong', null, man(p.outflow)), h('span', {class: 'l'}, '出金')),
+      h('div', {class: 'tip-row'}, h('strong', null, signedMan(p.net)), h('span', {class: 'l'}, '差引')));
+    const g = sv('g', {class: 'bar-g', tabindex: 0, role: 'img', 'aria-label': `${p.label}　入金 ${man(p.inflow)}、出金 ${man(p.outflow)}`},
+      sv('rect', {x: m.l + band * i, y: m.t, width: band, height: ph, class: 'band'}),
+      sv('path', {d: bar(cx - bw - 1, p.inflow), fill: 'var(--s1)'}), sv('path', {d: bar(cx + 1, p.outflow), fill: 'var(--s2)'}));
+    g.addEventListener('pointermove', ev => tipShow(ev.clientX, ev.clientY, tipFor()));
+    g.addEventListener('pointerleave', tipHide);
+    g.addEventListener('focus', () => { const r = g.getBoundingClientRect(); tipShow(r.left + r.width / 2, r.top + r.height / 3, tipFor()); });
+    g.addEventListener('blur', tipHide);
+    s.append(g);
+    if (i % every === 0) s.append(sv('text', {x: cx, y: H - 9, class: 'tick', 'text-anchor': 'middle'}, p.short || p.label.replace('週', '')));
+  });
+  box.replaceChildren(s);
+}
+function drawCharts(){
+  const week = S.cashScope === 'week';
+  const mini = document.getElementById('ch-mini'), bal = document.getElementById('ch-bal'), bar = document.getElementById('ch-bar');
+  if (mini) drawBalance(mini, D.cash.days, false, 210);
+  if (bal) drawBalance(bal, week ? D.cash.days.slice(0, D.cash.week_days) : D.cash.days, week, 300);
+  if (bar) drawBars(bar, week ? D.cash.weeks : D.cash.months);
+}
+
+/* ---------- 取引一覧 */
+function viewBank(){
+  const rows = D.bank.map(b => ({b, st: bankStatus(b), e: S.entries.find(x => x.source === 'bank' && x.source_id === b.id)}));
+  const keys = ['all', 'approved', 'pending', 'exception', 'hold', 'asking', 'proposal', 'escalated', 'returned'];
+  const n = k => k === 'all' ? rows.length : rows.filter(r => r.st === k).length;
+  const shown = rows.filter(r => S.bankFilter === 'all' || r.st === S.bankFilter);
+  return h('div', {class: 'stack'},
+    h('div', {class: 'page-h'}, h('div', null, h('h2', null, '取引一覧（銀行明細）'),
+      h('p', null, '明細1行ごとに、どの仕訳になり、どのタグが付き、いまどの状態かを追えます。'))),
+    h('div', {class: 'filters'}, keys.filter(k => k === 'all' || n(k)).map(k =>
+      h('button', {class: 'fchip', type: 'button', 'aria-pressed': String(S.bankFilter === k), on: {click: () => { S.bankFilter = k; render(); }}}, `${k === 'all' ? 'すべて' : STATUS[k][2]} ${n(k)}`))),
+    h('section', {class: 'card'}, h('div', {class: 'scroll'}, h('table', null,
+      h('thead', null, h('tr', null, th('日付'), th('摘要'), ['出金', '入金', '残高'].map(thn), th('仕訳（借方／貸方）'), th('タグ'), th('状態'))),
+      h('tbody', null, shown.map(({b, st, e}) => h('tr', null,
+        h('td', {class: 'num'}, md(b.date)), h('td', null, b.desc),
+        h('td', {class: 'num'}, b.out ? yen(b.out) : ''), h('td', {class: 'num'}, b.in ? yen(b.in) : ''), h('td', {class: 'num'}, yen(b.balance)),
+        h('td', null, e ? `${e.debit}／${e.credit}` : '—'),
+        h('td', null, e ? [tag(e.rule_id), extraTags(e).map(t => [' ', tag(t)])] : '—'),
+        h('td', null, chip(st, st === 'approved' && e.approved_on ? (e.approved_on === 'today' ? '記帳済（今日）' : `記帳済（${md(e.approved_on)}承認）`) : null)))))))));
+}
+
+/* ---------- 描画 */
+const VIEWS = {home: viewHome, approve: viewApprove, ask: viewAsk, checks: viewChecks, rules: viewRules, cars: viewCars, tb: viewTB, cash: viewCash, bank: viewBank};
+function render(){
+  const c = counts();
+  const tabs = [['home', '経営ダッシュボード'], ['approve', '承認', c.mine], ['ask', '質問', c.openQ], ['checks', '点検'],
+    ['rules', 'ルール台帳', c.props || null], ['cars', '車両別'], ['tb', '試算表'], ['cash', '資金繰り'], ['bank', '取引一覧']];
+  document.getElementById('tabs').replaceChildren(...tabs.map(([k, label, n]) =>
+    h('button', {class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(S.tab === k), on: {click: () => go(k)}}, label, n != null && h('span', {class: 'n'}, n))));
+  document.getElementById('viewer').replaceChildren(seg([['approver', M.approver], ['ceo', M.ceo]], S.viewer, k => { S.viewer = k; render(); }, '見ている人'));
+  tipHide();
+  document.getElementById('main').replaceChildren(VIEWS[S.tab]());
+  drawCharts();
+}
+fresh();
+/* URLの末尾に #approve などを付けると、その画面から開く */
+const fromHash = () => { const t = location.hash.slice(1); if (VIEWS[t] && S.tab !== t){ S.tab = t; return true; } return false; };
+fromHash();
+window.addEventListener('hashchange', () => { if (fromHash()) render(); });
+document.getElementById('title').textContent = `${M.company} 経理`;
+const asOf = new Date(M.as_of + 'T00:00:00');
+document.getElementById('asof').textContent = `${asOf.getFullYear()}年${asOf.getMonth() + 1}月${asOf.getDate()}日（${DOW[asOf.getDay()]}）朝4時の時点`;
+document.getElementById('reset').addEventListener('click', () => { fresh(); render(); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawCharts, 120); });
+window.addEventListener('scroll', tipHide, {passive: true});
+render();
+</script>
+</body>
+</html>
